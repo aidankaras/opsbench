@@ -151,6 +151,17 @@ def implied_error_rates(check, judged, lab):
     return out
 
 
+def unlabeled_disagreements(rows, check, lab):
+    """{judge: (runs where the judge and the checks disagree, how many of those have no label)}.
+    Labels were drawn from disagreements with the v1-rubric judges, so a re-graded judge can
+    disagree with the checks on runs nobody labeled; its accuracy does not cover those."""
+    out = {}
+    for j, p in judge_rows(rows).items():
+        dis = [k for k, v in p.items() if v is not None and v != check[k]]
+        out[JUDGES[j]] = (len(dis), sum(k not in lab for k in dis))
+    return out
+
+
 def judge_errors_by_item(rows, lab):
     """Held-out judge errors grouped by task, direction and the v1 rubric items the judge failed."""
     out = Counter()
@@ -248,9 +259,12 @@ def main():
         ax.spines[s].set_visible(False)
     src = lambda r: f"{r['labeled']} ({r['labels_by_source'].get('hand', 0)} hand, {r['labels_by_source'].get('rule', 0)} rule)"  # noqa: E731
     luna = ho["GPT-6 Luna judge"]
+    note = f"Luna held-out n={luna['n']}: {ho['labeled'] - luna['n']} labeled runs had no parseable verdict"
+    if S["regraded_v2_rubrics"]["held_out"]:
+        luna2 = S["regraded_v2_rubrics"]["held_out"]["GPT-6 Luna judge"]
+        note += f" (v1 rubrics); n={luna2['n']}: {ho['labeled'] - luna2['n']} (v2 rubrics)"
     fig.text(0.01, 0.01, f"4 agent models x 28 tasks x 3 epochs per round. Labeled: development {src(dev)}, held-out "
-             f"{src(ho)}.\nLuna held-out n={luna['n']}: {ho['labeled'] - luna['n']} labeled runs had no parseable verdict.",
-             fontsize=7.5, color="#333333")
+             f"{src(ho)}.\n{note}.", fontsize=7.5, color="#333333")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     (ROOT / "figures").mkdir(exist_ok=True)
     fig.savefig(ROOT / "figures/grader_accuracy.png")
@@ -268,6 +282,13 @@ def main():
             if isinstance(v, dict) and "right" in v:
                 print(f"{rnd:12s} {name:22s} {v['right']}/{v['n']}  boot95 {v['task_boot95']}  "
                       f"hand {v['hand_labels']['right']}/{v['hand_labels']['n']}  rule {v['rule_labels']['right']}/{v['rule_labels']['n']}")
+    for rnd, v in S["regraded_v2_rubrics"].items():
+        for name, s in (v or {}).items():
+            print(f"{rnd:12s} {name + ', v2 rubrics':35s} {s['right']}/{s['n']}  boot95 {s['task_boot95']}  "
+                  f"hand {s['hand_labels']['right']}/{s['hand_labels']['n']}  rule {s['rule_labels']['right']}/{s['rule_labels']['n']}")
+    if (ROOT / REGRADE["held_out"]).exists():
+        for name, (n, unl) in unlabeled_disagreements(jl(REGRADE["held_out"]), pred(ho_s, "check_v2"), ho_lab).items():
+            print(f"held_out     {name}, v2 rubrics, disagrees with v2 checks on {n} runs, {unl} of them unlabeled")
 
 
 if __name__ == "__main__":
