@@ -51,8 +51,11 @@ def main(judged, out, logs, compact=False):
                       "request": s.input if isinstance(s.input, str) else s.input[-1].text,
                       "actions": trace(s, compact)})
     batches = [items[i:i + 15] for i in range(0, len(items), 15)]
-    json.dump(batches, open(out, "w"), indent=1)
-    print(len(items), "items,", len(batches), "batches")
+    with open(out, "w", newline="\n") as f:  # LF on every OS, like the committed files
+        json.dump(batches, f, indent=1)
+    long_replies = sum(any(m.role == "assistant" and m.text and not m.tool_calls and len(m.text) > 260
+                           for m in samples[(i["candidate"], i["task"], i["epoch"])].messages[1:]) for i in items)
+    print(len(items), "items,", len(batches), "batches,", long_replies, "with a final reply over 260 characters")
 
 
 if __name__ == "__main__":
