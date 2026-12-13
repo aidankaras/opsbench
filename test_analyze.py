@@ -83,9 +83,15 @@ def test_unlabeled_disagreements():
 
 
 def test_spotcheck_bound_is_the_exact_binomial_bound():
-    # 20 of 20 agree: the largest error rate p with (1 - p)^20 >= 0.05
-    p = 1 - 0.05 ** (1 / 20)
-    assert round(p, 3) == 0.139 and math.isclose((1 - p) ** 20, 0.05)
+    # 0 errors in n checks: the bound p is where seeing no error has probability exactly 5%
+    for n in (1, 10, 20, 100):
+        p = A.zero_failure_upper95(n)
+        assert 0 < p < 1 and math.isclose((1 - p) ** n, 0.05)
+    assert A.zero_failure_upper95(10) > A.zero_failure_upper95(20)
+    S = json.loads((A.ROOT / "results/summary.json").read_text())
+    sc = S["rule_label_spotcheck"]
+    assert (sc["agree"], sc["n"]) == (20, 20)
+    assert sc["error_rate_upper95"] == round(A.zero_failure_upper95(20), 3) == 0.139
 
 
 def test_committed_summary_has_every_section():

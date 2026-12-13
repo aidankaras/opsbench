@@ -75,6 +75,12 @@ def rate(items):
     return {"k": k, "n": n, "rate": round(k / n, 3) if n else None, "wilson95": wilson(k, n), "task_boot95": boot(items)}
 
 
+def zero_failure_upper95(n):
+    """Exact one-sided 95% upper bound on an error rate after 0 errors in n checks: the largest p
+    with (1 - p)^n >= 0.05."""
+    return 1 - 0.05 ** (1 / n)
+
+
 def score(pred, lab, source=None):
     """Accuracy of pred {key: bool|None} on labels {key: (label, source)}; None verdicts are skipped."""
     ks = [k for k in lab if k in pred and pred[k] is not None and source in (None, lab[k][1])]
@@ -213,8 +219,8 @@ def main():
         "development": dev,
         "held_out": ho,
         "rule_label_spotcheck": {"agree": agree, "n": len(spot),
-                                 # exact one-sided 95% upper bound on the rule-label error rate (0 disagreements)
-                                 "error_rate_upper95": round(1 - 0.05 ** (1 / len(spot)), 3) if agree == len(spot) else None},
+                                 "error_rate_upper95": round(zero_failure_upper95(len(spot)), 3)
+                                 if agree == len(spot) else None},
         "regraded_v2_rubrics": {name: (judge_block(jl(p), lab) if (ROOT / p).exists() else None)
                                 for (name, p), lab in zip(REGRADE.items(), (dev_lab, ho_lab))},
         "method": {"bootstrap": f"{BOOT} task-clustered resamples, seed {SEED}, percentile interval",
@@ -235,7 +241,10 @@ def main():
             ("GPT-6 Luna judge\n(held-out, v1 rubrics)", ho["GPT-6 Luna judge"]),
             ("Mistral Small judge\n(held-out, v1 rubrics)", ho["Mistral Small judge"])]
     if S["regraded_v2_rubrics"]["held_out"]:
-        bars += [(f"{n}\n(held-out, v2 rubrics)", S["regraded_v2_rubrics"]["held_out"][n]) for n in JUDGES.values()]
+        bars += [(f"{n}\n(held-out, v2 rubrics,\nin-sample)", S["regraded_v2_rubrics"]["held_out"][n])
+                 for n in JUDGES.values()]
+        # the like-for-like comparison for the in-sample judges: checks also fixed after seeing the labels
+        bars += [("Checks v3\n(held-out, in-sample)", ho["checks_v3_in_sample"])]
     fig, ax = plt.subplots(figsize=(7.6, 4.6 + 0.5 * (len(bars) - 4)), dpi=150)
     for i, (name, s) in enumerate(bars):
         fp, ff = s["false_pass"] / s["n"], s["false_fail"] / s["n"]
@@ -262,7 +271,8 @@ def main():
     note = f"Luna held-out n={luna['n']}: {ho['labeled'] - luna['n']} labeled runs had no parseable verdict"
     if S["regraded_v2_rubrics"]["held_out"]:
         luna2 = S["regraded_v2_rubrics"]["held_out"]["GPT-6 Luna judge"]
-        note += f" (v1 rubrics); n={luna2['n']}: {ho['labeled'] - luna2['n']} (v2 rubrics)"
+        note += (f" (v1 rubrics); n={luna2['n']}: {ho['labeled'] - luna2['n']} (v2 rubrics).\n"
+                 "The v2 rubrics and the v3 checks were written after seeing these labels, so those bars are in-sample")
     fig.text(0.01, 0.01, f"4 agent models x 28 tasks x 3 epochs per round. Labeled: development {src(dev)}, held-out "
              f"{src(ho)}.\n{note}.", fontsize=7.5, color="#333333")
     fig.tight_layout(rect=(0, 0.06, 1, 1))

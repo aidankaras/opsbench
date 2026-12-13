@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+import analyze as A
+
 ROOT = Path(__file__).parent
 S = json.loads((ROOT / "results/summary.json").read_text())
 README, REPORT = ((ROOT / f).read_text(encoding="utf-8") for f in ("README.md", "REPORT.md"))
@@ -30,12 +32,46 @@ def err(s):
     return f"{s['right']}/{s['n']} ({s['false_pass']} false passes, {s['false_fail']} false fails) | {ci(s)} |"
 
 
+def of(s):
+    return f"{s['right']} of {s['n']}"
+
+
+def unlabeled():
+    """'Luna disagrees with the v2 checks on N held-out runs, U of them unlabeled; Mistral on ...', recomputed."""
+    lab = A.labels(rule="labels/heldout-rule-labels.jsonl", hand="labels/heldout-hand-labels.jsonl")
+    check = {A.key(r): r["check_v2"] for r in A.jl("results/rescored-heldout.jsonl")}
+    u = A.unlabeled_disagreements(A.jl(A.REGRADE["held_out"]), check, lab)
+    (ln, lu), (mn, mu) = u[LUNA], u[MISTRAL]
+    return f"Luna disagrees with the v2 checks on {ln} held-out runs, {lu} of them unlabeled; Mistral on {mn}, {mu} of them unlabeled"
+
+
+CO, C2, C3 = DEV["checks_original"], HO["checks_v2"], HO["checks_v3_in_sample"]
 README_STRINGS = [
-    f"{DEV['checks_original']['right']} of {DEV['checks_original']['n']} labeled disagreements ({ci(DEV['checks_original'])})",
+    # the headline bullets
+    f"right on {of(CO)} labeled disagreements (95% interval {ci(CO)})",
+    f"right on {of(C2)} disagreements in a fresh held-out round ({ci(C2)})",
+    f"on the {C2['hand_labels']['n']} hand labels the checks got {C2['hand_labels']['right']}",
+    f"right on {of(HO[LUNA])} (GPT-6 Luna) and {of(HO[MISTRAL])} (Mistral Small)",
+    f"Luna got {of(V2[LUNA])} and Mistral {of(V2[MISTRAL])}",
+    f"the checks fixed after seeing the same labels (v3) got {of(C3)}",
+    # results and re-grade sections
+    f"{CO['right']} of {CO['n']} labeled disagreements ({ci(CO)})",
+    f"checks {of(C2['hand_labels'])}, GPT-6 Luna {of(HO[LUNA]['hand_labels'])}",
     f"| {acc(HO[LUNA])} | {acc(V2[LUNA])} |", f"| {acc(HO[MISTRAL])} | {acc(V2[MISTRAL])} |",
     f"| {acc(HO['checks_v2'])} | n/a |",
+    f"Luna got {V2[LUNA]['right']}/{V2[LUNA]['n']}; the checks repaired with the same labels got "
+    f"{C3['right']}/{C3['n']} (v3, also in-sample, {ci(C3)})",
+    f"Mistral Small still makes {V2[MISTRAL]['false_pass']} false passes and {V2[MISTRAL]['false_fail']} false fails",
+    f"counting it as wrong gives {acc(V2[LUNA]['sensitivity_unrecoverable_counted_wrong'])}",
+    f"Luna {V2[LUNA]['hand_labels']['right']}/{V2[LUNA]['hand_labels']['n']}, "
+    f"Mistral {V2[MISTRAL]['hand_labels']['right']}/{V2[MISTRAL]['hand_labels']['n']}, "
+    f"checks {C2['hand_labels']['right']}/{C2['hand_labels']['n']}",
+    unlabeled(),
 ]
 REPORT_STRINGS = [
+    f"Luna {V2[LUNA]['right']}/{V2[LUNA]['n']}, v3 checks {C3['right']}/{C3['n']} ({ci(C3)}), "
+    f"Mistral {V2[MISTRAL]['right']}/{V2[MISTRAL]['n']}",
+    unlabeled(),
     f"right {DEV['checks_original']['right']} times ({ci(DEV['checks_original'])}; "
     f"{DEV['checks_original']['false_pass']} false passes, {DEV['checks_original']['false_fail']} false fails)",
     err(HO["checks_v2"]), err(HO[LUNA]), err(HO[MISTRAL]),
