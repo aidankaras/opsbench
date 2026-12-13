@@ -175,7 +175,7 @@ async def main(out_path, logs, rubric_version):
     jobs = [grade(client, judge, s, cand, rubric_version, spend, sem) for judge, s, cand in plan(logs)]
     rows = await asyncio.gather(*jobs, return_exceptions=True)
     ok = [r for r in rows if isinstance(r, dict)]
-    with open(out_path, "w") as f:
+    with open(out_path, "w", newline="\n") as f:  # LF on every OS, like the committed files
         for r in ok:
             f.write(json.dumps(r) + "\n")
     print(f"graded {len(ok)}/{len(rows)}  est spend ${spend.usd:.3f}  "

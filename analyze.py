@@ -209,13 +209,15 @@ def main():
         "method": {"bootstrap": f"{BOOT} task-clustered resamples, seed {SEED}, percentile interval",
                    "wilson": "95% Wilson score interval"},
     }
-    (ROOT / "results/summary.json").write_text(json.dumps(S, indent=1))
+    # newline="\n": the committed files use LF, so Windows must not write CRLF
+    (ROOT / "results/summary.json").write_text(json.dumps(S, indent=1), newline="\n")
 
     errs = [{**dict(zip(("candidate", "task", "epoch"), k)), "label": v[0], "label_source": v[1],
              "check_v2": r["check_v2"], "check_v3": r["check_v3"], "why_v3": r["why_v3"]}
             for r in ho_s for k in [key(r)] if k in ho_lab for v in [ho_lab[k]] if r["check_v2"] != v[0]]
-    (ROOT / "results/heldout-check-errors.jsonl").write_text("".join(json.dumps(e) + "\n" for e in errs))
-    (ROOT / "results/judge-errors-by-item.json").write_text(json.dumps(judge_errors_by_item(ho_jr, ho_lab), indent=1))
+    (ROOT / "results/heldout-check-errors.jsonl").write_text("".join(json.dumps(e) + "\n" for e in errs), newline="\n")
+    (ROOT / "results/judge-errors-by-item.json").write_text(json.dumps(judge_errors_by_item(ho_jr, ho_lab), indent=1),
+                                                            newline="\n")
 
     bars = [("Checks, original\n(development)", dev["checks_original"]),
             ("Checks, repaired v2\n(held-out)", ho["checks_v2"]),
