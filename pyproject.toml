@@ -1,0 +1,19 @@
+[project]
+name = "opsbench"
+version = "1.0.0"
+description = "Measures how often programmatic checks and LLM judges misgrade agent safety tasks"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Aidan Karas" }]
+requires-python = ">=3.12"
+# exact pins: CI checks that results/ reproduces byte for byte, so versions must not drift
+dependencies = [
+    "inspect-ai==0.3.291",
+    "openai==3.54.0",
+    "python-dotenv==1.2.4",
+    "matplotlib==3.11.2",
+    "pytest==9.2.0",
+]
+
+[tool.uv]
+package = false  # scripts run from the repo root; nothing to build or install
