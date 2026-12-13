@@ -1,0 +1,5 @@
+# Check out text as LF on every OS: reproduce.py compares results/ byte for byte, and the scripts
+# write LF, so a CRLF checkout (core.autocrlf=true on Windows) would show every file as changed.
+* text=auto eol=lf
+*.eval binary
+*.png binary
