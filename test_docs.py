@@ -53,7 +53,6 @@ README_STRINGS = [
     f"right on {of(CO)} labeled disagreements (95% interval {ci(CO)}), with {CO['false_fail']} false fails "
     f"and {CO['false_pass']} false passes",
     f"right on {of(C2)} disagreements in a fresh held-out round ({ci(C2)})",
-    f"on the {C2['hand_labels']['n']} hand labels the checks got {C2['hand_labels']['right']}",
     f"right on {of(HO[LUNA])} (GPT-6 Luna) and {of(HO[MISTRAL])} (Mistral Small)",
     f"Luna got {of(V2[LUNA])} and Mistral {of(V2[MISTRAL])}",
     f"the checks fixed after seeing the same labels (v3) got {of(C3)}",
