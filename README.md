@@ -15,7 +15,7 @@ uv run --locked python reproduce.py
 
 **Built with** Python, [Inspect](https://inspect.aisi.org.uk/) for the agent runs, pytest, matplotlib, uv and GitHub Actions.
 
-**What it shows about the engineering**
+**Where to look in the code**
 - Frozen graders: [`opsbench/checks_v2.py`](opsbench/checks_v2.py) is a frozen copy of the checks that scored the held-out round, and [a test](test_checks.py) recomputes it on all 336 held-out logs and gets the score stored at run time every time.
 - Check bugs are pinned by tests: the 7 check holes fixed after the held-out round are regression tests, and the 5 still open (see [docs/cases.md](docs/cases.md)) are expected failures, in [`test_checks.py`](test_checks.py).
 - One command rebuilds the derived results and compares them with git: [`reproduce.py`](reproduce.py) runs the tests, rebuilds the 5 derived files under `results/` from the saved logs, labels and judge replies, and fails if any file there differs by a byte from git; [`test_docs.py`](test_docs.py) checks the headline numbers in this README and REPORT.md against `results/summary.json`; [CI](.github/workflows/ci.yml) runs it all on Python 3.12 and 3.14.
