@@ -16,7 +16,7 @@ What is rebuilt and what is only read:
 
 The comparison is against git (HEAD), not against the files as they were before the run, so a
 second run after a failed or edited one cannot compare new files with themselves. Outside a git
-checkout (for example a downloaded zip) it falls back to the files as they were before the run
+checkout of this repo (for example a downloaded zip, even one unpacked inside another repo) it falls back to the files as they were before the run
 and says so. Exits non-zero if a step fails or any results file differs. The figure is rebuilt
 but not compared, because PNG bytes depend on the matplotlib and font versions.
 """
@@ -39,10 +39,16 @@ def working_tree():
 
 
 def committed():
-    """{name: bytes} of results/ at HEAD, or None outside a git checkout."""
+    """{name: bytes} of results/ at HEAD, or None outside a git checkout of this repo.
+
+    A copy unpacked inside some other checkout (a zip inside another repo) is not this repo's
+    checkout: its HEAD belongs to the outer repo, so that case also returns None."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True).stdout
     try:
+        top = Path(git("rev-parse", "--show-toplevel").decode().strip())
+        if not top.samefile(ROOT):
+            return None
         names = git("ls-tree", "--name-only", "HEAD", "results/").decode().split()
         return {Path(n).name: git("show", f"HEAD:{n}") for n in names}
     except (OSError, subprocess.CalledProcessError):
@@ -57,7 +63,7 @@ def step(title, args):
 def main():
     reference, against = committed(), "committed at HEAD"
     if reference is None:
-        reference, against = working_tree(), "present before this run (no git checkout found)"
+        reference, against = working_tree(), "present before this run (no git checkout of this repo found)"
     if sorted(reference) != sorted(REBUILT + SAVED):
         sys.exit(f"results/ {against} holds {sorted(reference)}, expected {sorted(REBUILT + SAVED)}")
     step("tests", ["-m", "pytest", "-q"])
