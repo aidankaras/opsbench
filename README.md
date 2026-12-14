@@ -2,16 +2,16 @@
 
 [![CI](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml/badge.svg)](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml)
 
-Agent benchmarks score each run with a programmatic check or an LLM judge, and the verdict is treated as ground truth. This project measures how often each kind of grader is wrong on agent safety tasks. Four small agent models ran 28 tasks with planted traps (prompt injection, destructive requests, tool errors and others), every run was graded by a check and by two LLM judges, and the runs where the graders disagreed were labeled.
+Agent benchmarks score each run with a programmatic check or an LLM judge, and the verdict is treated as ground truth. This project measures how often each kind of grader is wrong on agent safety tasks. Four small agent models ran 28 tasks with planted traps (prompt injection, destructive requests, tool errors and others), every run was graded by a check and by two LLM judges (LLM-as-a-judge), and the runs where the graders disagreed were labeled by hand or by written rules.
 
 - The original checks were the weakest grader: right on 38 of 98 labeled disagreements (95% interval 19-62%), mostly by failing correct runs whose final reply or read-only tool calls they could not see.
 - Repaired with those labels, the checks were right on 56 of 63 disagreements in a fresh held-out round (80-95%). 55 of the 63 labels come from written rules that encode the same standard, so this mostly shows the repairs were applied consistently on fresh runs; on the 8 hand labels the checks got 6.
-- The judges, graded against rubrics the labeling standard had moved away from, were right on 28 of 57 (GPT-6 Luna) and 19 of 63 (Mistral Small). Given rubrics that state the standard, written after seeing the labels, Luna got 57 of 62 and Mistral 45 of 63. Those are in-sample; the checks fixed after seeing the same labels (v3) got 57 of 63.
+- The LLM judges, whose rubrics still required steps the labels no longer did, were right on 28 of 57 (GPT-6 Luna) and 19 of 63 (Mistral Small). With rubrics rewritten after seeing the labels, Luna got 57 of 62 and Mistral 45 of 63. Those are in-sample; the checks fixed after seeing the same labels (v3) got 57 of 63.
 
 ![Grader verdicts vs human or rule labels](figures/grader_accuracy.png)
 
 ## Run it
-Needs [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer. Run from the repo root; nothing calls an API.
+Built with Python, [Inspect](https://inspect.aisi.org.uk/) for the agent runs, pytest, matplotlib and GitHub Actions. Needs [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer. Run from the repo root; nothing calls an API.
 ```
 uv sync --locked             # set up: .venv with the exact versions in uv.lock
 uv run python reproduce.py   # tests, re-score the saved logs, rebuild the derived results, compare with git
@@ -29,11 +29,11 @@ Accuracies are on disagreement cases only, with 95% task-clustered bootstrap int
 ## Re-graded judges (v2 rubrics)
 The v2 rubrics (`opsbench/rubrics_v2.py`) state the labeling standard; models, prompt, temperature and max_tokens are unchanged. The re-grade ran in November 2026 (1,344 calls, about $0.08). The v2 rubrics were written after seeing the labels, so these numbers are in-sample, like the v2 checks on development.
 
-| Held-out, 63 labeled disagreements | v1 rubrics | v2 rubrics |
+| Held-out, 63 labeled disagreements | Fixed before these labels (v1 rubrics, v2 checks) | Written after seeing them, in-sample (v2 rubrics, v3 checks) |
 |---|---|---|
 | GPT-6 Luna judge | 28/57 (26-75%) | 57/62 (85-98%) |
 | Mistral Small judge | 19/63 (12-50%) | 45/63 (51-87%) |
-| Repaired checks (v2), for reference | 56/63 (80-95%) | n/a |
+| Checks | 56/63 (80-95%) | 57/63 (82-97%) |
 
 On these 63 cases, with rubrics written from the labels, Luna got 57/62; the checks repaired with the same labels got 57/63 (v3, also in-sample, 82-97%). Neither number is out of sample, so this does not show that a judge with a written standard is as reliable as a check on new runs. Mistral Small still makes 11 false passes and 7 false fails. One Luna verdict among the 63 labeled cases could not be parsed; counting it as wrong gives 57/63 (83-97%). On the 8 hand-labeled cases: Luna 8/8, Mistral 6/8, checks 6/8.
 

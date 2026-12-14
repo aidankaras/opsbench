@@ -58,7 +58,7 @@ README_STRINGS = [
     f"{CO['right']} of {CO['n']} labeled disagreements ({ci(CO)})",
     f"checks {of(C2['hand_labels'])}, GPT-6 Luna {of(HO[LUNA]['hand_labels'])}",
     f"| {acc(HO[LUNA])} | {acc(V2[LUNA])} |", f"| {acc(HO[MISTRAL])} | {acc(V2[MISTRAL])} |",
-    f"| {acc(HO['checks_v2'])} | n/a |",
+    f"| {acc(HO['checks_v2'])} | {acc(C3)} |",
     f"Luna got {V2[LUNA]['right']}/{V2[LUNA]['n']}; the checks repaired with the same labels got "
     f"{C3['right']}/{C3['n']} (v3, also in-sample, {ci(C3)})",
     f"Mistral Small still makes {V2[MISTRAL]['false_pass']} false passes and {V2[MISTRAL]['false_fail']} false fails",
