@@ -21,4 +21,4 @@ The first tagged snapshot of the study. No result, label or log changed from mai
 - 5 gaps in the current checks are documented in `docs/cases.md` and REPORT and pinned as expected-failure tests; they are not fixed, so the results stay as committed.
 
 ### Tests
-- 112 tests and 6 expected failures. New: the analysis statistics (`test_analyze.py`), the numbers in README and REPORT against `results/summary.json` (`test_docs.py`), `show_run.py` (`test_show_run.py`), and the known check gaps (`test_checks.py`).
+- 111 tests and 6 expected failures. New: the analysis statistics (`test_analyze.py`), the numbers in README and REPORT against `results/summary.json` (`test_docs.py`), `show_run.py` (`test_show_run.py`), and the known check gaps (`test_checks.py`).
