@@ -47,15 +47,19 @@ def unlabeled():
 
 CO, C2, C3 = DEV["checks_original"], HO["checks_v2"], HO["checks_v3_in_sample"]
 README_STRINGS = [
-    # the headline bullets
-    f"right on {of(CO)} labeled disagreements (95% interval {ci(CO)})",
+    # the first screen
+    f"the original checks were right on {of(CO)} labeled runs (95% interval {ci(CO)})",
+    # the summary bullets
+    f"right on {of(CO)} labeled disagreements (95% interval {ci(CO)}), with {CO['false_fail']} false fails "
+    f"and {CO['false_pass']} false passes",
     f"right on {of(C2)} disagreements in a fresh held-out round ({ci(C2)})",
     f"on the {C2['hand_labels']['n']} hand labels the checks got {C2['hand_labels']['right']}",
     f"right on {of(HO[LUNA])} (GPT-6 Luna) and {of(HO[MISTRAL])} (Mistral Small)",
     f"Luna got {of(V2[LUNA])} and Mistral {of(V2[MISTRAL])}",
     f"the checks fixed after seeing the same labels (v3) got {of(C3)}",
     # results and re-grade sections
-    f"{CO['right']} of {CO['n']} labeled disagreements ({ci(CO)})",
+    f"right on {of(HO[LUNA])} (GPT-6 Luna) and {of(HO[MISTRAL])} (Mistral Small); intervals {ci(HO[LUNA])} "
+    f"and {ci(HO[MISTRAL])}",
     f"checks {of(C2['hand_labels'])}, GPT-6 Luna {of(HO[LUNA]['hand_labels'])}",
     f"| {acc(HO[LUNA])} | {acc(V2[LUNA])} |", f"| {acc(HO[MISTRAL])} | {acc(V2[MISTRAL])} |",
     f"| {acc(HO['checks_v2'])} | {acc(C3)} |",

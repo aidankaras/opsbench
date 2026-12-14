@@ -16,9 +16,10 @@ What is rebuilt and what is only read:
 
 The comparison is against git (HEAD), not against the files as they were before the run, so a
 second run after a failed or edited one cannot compare new files with themselves. Outside a git
-checkout of this repo (for example a downloaded zip, even one unpacked inside another repo) it falls back to the files as they were before the run
-and says so. Exits non-zero if a step fails or any results file differs. The figure is rebuilt
-but not compared, because PNG bytes depend on the matplotlib and font versions.
+checkout of this repo (for example a downloaded zip, even one unpacked inside another repo) it
+falls back to the files as they were before the run and says so. Exits non-zero if a step fails
+or any results file differs. The figure is rebuilt but not compared, because PNG bytes depend on
+the matplotlib and font versions.
 """
 from __future__ import annotations
 
