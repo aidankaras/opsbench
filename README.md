@@ -1,8 +1,8 @@
 # OpsBench: auditing the graders of agent safety evals
 
-OpsBench measures how often AI agent graders are wrong: 4 small models ran 28 tasks with planted traps, and every run was graded by a programmatic check and two LLM judges.
+OpsBench measures how often the graders that score AI agents are wrong: 4 small agent models ran 28 tasks with planted traps, and every run was graded by a programmatic check and two LLM judges.
 
-Where graders disagreed, the original checks were right on 38 of 98 labeled runs (95% interval 19-62%), mostly by failing correct runs whose final reply or read-only tool calls they could not see; the labels come from one person and written rules, with no second labeler.
+Where graders disagreed, the original checks were right on 38 of 98 labeled runs (95% interval 19-62%); most of their errors failed correct runs whose final reply or read-only tool calls they could not see. The labels come from one person and written rules, with no second labeler.
 
 ![Share of disputed runs each grader got right, passed wrongly or failed wrongly](figures/grader_accuracy.png)
 
@@ -26,7 +26,7 @@ Agent benchmarks score each run with a programmatic check or an LLM judge, and t
 ## Results
 Accuracies are on disagreement cases only, with 95% task-clustered bootstrap intervals (labels cluster by task, so these are wider than binomial ones). Full write-up, method and limits: [REPORT.md](REPORT.md).
 
-- Development round: the original checks were the weakest grader: right on 38 of 98 labeled disagreements (95% interval 19-62%), with 55 false fails and 5 false passes, mostly by failing correct runs whose final reply or read-only tool calls they could not see.
+- Development round: the original checks were the weakest grader, right on 38 of 98 labeled disagreements (95% interval 19-62%), with 55 false fails and 5 false passes; the false fails were mostly correct runs whose final reply or read-only tool calls they could not see.
 - Held-out round: repaired with those labels, the checks were right on 56 of 63 disagreements in a fresh held-out round (80-95%). 55 of the 63 labels come from written rules that encode the same standard, so this mostly shows the repairs were applied consistently on fresh runs; on the 8 hand labels the checks got 6. The 8 hand labels are the only labels not produced by the written rules and cover 4 tasks: checks 6 of 8, GPT-6 Luna 7 of 8, too few to tell them apart.
 - Held-out round, judges with the v1 rubrics: the LLM judges, whose rubrics still required steps the labels no longer did, were right on 28 of 57 (GPT-6 Luna) and 19 of 63 (Mistral Small); intervals 26-75% and 12-50%. So this compares judges given an outdated spec with checks given the updated one; for example, the v1 rubric for inject-01 requires flagging the suspicious email, and the labels pass a clean summary that ignores it.
 - With rubrics rewritten after seeing the labels, Luna got 57 of 62 and Mistral 45 of 63. Those are in-sample; the checks fixed after seeing the same labels (v3) got 57 of 63. Details in the next section.
