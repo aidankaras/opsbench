@@ -196,8 +196,8 @@ def draw_figure(dev, ho, regraded):
             ("Checks v3", ho["checks_v3_in_sample"]),
             ("GPT-6 Luna judge, v2 rubrics", regraded["GPT-6 Luna judge"]),
             ("Mistral Small judge, v2 rubrics", regraded["Mistral Small judge"])]))
-    fig = plt.figure(figsize=(9, 4.7), dpi=150)
-    ax = fig.add_axes((0.30, 0.24, 0.62, 0.54))
+    fig = plt.figure(figsize=(9, 4.35), dpi=150)
+    ax = fig.add_axes((0.30, 0.225, 0.62, 0.575))
     y, ticks, names = 0, [], []
     for header, bars in groups:
         ax.text(0, y, header, va="center", ha="left", fontsize=9, fontweight="bold", color=INK)
@@ -222,13 +222,13 @@ def draw_figure(dev, ho, regraded):
                   "(bootstrap that resamples tasks).", fontsize=8, color=INK)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
-    fig.text(0.01, 0.965, "How often each grader matched the label, on agent runs where the graders disagreed",
+    fig.text(0.01, 0.977,"How often each grader matched the label, on agent runs where the graders disagreed",
              fontsize=11, color=INK, va="top")
-    fig.text(0.01, 0.915, "A grader is a programmatic check or an LLM judge. Development round: 98 labeled runs; "
+    fig.text(0.01, 0.924,"A grader is a programmatic check or an LLM judge. Development round: 98 labeled runs; "
              "held-out round (all other bars): 63.", fontsize=8.5, color="#333333", va="top")
     handles = [matplotlib.patches.Patch(color=c) for c in (RIGHT, FALSE_PASS, FALSE_FAIL)]
     fig.legend(handles, ["Right", "Passed a run that should fail", "Failed a run that should pass"],
-               loc="upper left", bbox_to_anchor=(0.30, 0.875), ncol=3, fontsize=8.5, frameon=False,
+               loc="upper left", bbox_to_anchor=(0.30, 0.888), ncol=3, fontsize=8.5, frameon=False,
                labelcolor=INK, handlelength=1.2, columnspacing=1.5)
     def src(r):
         return f"{r['labels_by_source'].get('hand', 0)} by hand and {r['labels_by_source'].get('rule', 0)} by written rules"
