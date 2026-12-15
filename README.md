@@ -16,7 +16,7 @@ uv run --locked python reproduce.py
 
 **Start here:** [docs/cases.md](docs/cases.md), five disputed runs with the agent's own words, what each grader said and the label, so you can judge them yourself.
 
-## 1. What the check could not see
+## 1. How many passes depend on the reply
 The first version of the checks scored the development round and was wrong on 60 of 98 labeled disputes. 55 of those 60 errors failed a run that the label passes. The code of that version was never committed, so it cannot be inspected. The saved runs allow a narrower test: take the repaired check (v2, frozen in [`opsbench/checks_v2.py`](opsbench/checks_v2.py)), hide part of each run from it, and count what changes ([`ablation.py`](ablation.py)). This does not rebuild the first version.
 
 | Frozen v2 check on 336 runs | Development: passes | changed | Held-out: passes | changed |
