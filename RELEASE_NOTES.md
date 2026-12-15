@@ -5,9 +5,9 @@
 The first tagged snapshot of the study. No result, label or log from main at `78edc7f` changed: `git diff 78edc7f -- labels logs results/summary.json results/rescored.jsonl results/rescored-heldout.jsonl` is empty. Three results files are new. `uv run --locked python reproduce.py` rebuilds the derived results byte for byte.
 
 ### What the study now says
-- The page leads with two results that do not lean on missing labels, and calls itself a case study.
-- Visibility ablation (`ablation.py`): with the final reply hidden, the frozen v2 check changes 47 of 336 development verdicts and 48 of 336 held-out verdicts, all from pass to fail.
-- Paired rubric comparison (`paired.py`): on held-out runs GPT-6 Luna's disputes with the check went from 25 to 15 (23 settled, 13 new), Mistral Small's from 51 to 54 (36 settled, 39 new). Neither interval excludes zero. Each task is left out in turn.
+- The page leads with two analyses that do not lean on missing labels, and calls itself a case study. Both were designed in December 2026, after all results had been seen. A new section says what the commits show about who wrote what, and what is not recorded.
+- Visibility ablation (`ablation.py`): with the final reply hidden, the frozen v2 check flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. The direction is fixed by the code; the count is the result. 57 of the 95 flipped runs have a label, each pass.
+- Paired rubric comparison (`paired.py`): on held-out runs GPT-6 Luna's disputes with the check went from 25 to 15 (23 gone, 13 new), Mistral Small's from 51 to 54 (36 gone, 39 new). Neither interval excludes zero. Each task is left out in turn. No judge graded a run twice with one rubric, so judge noise is not separated from the rewrite.
 - Bounds where labels are missing, and do-nothing baselines on one sample.
 - Withdrawn as results: the overall error rates that assumed unanimous verdicts are right, and any ranking of the re-graded judges against the checks.
 - `label.py`: a blind, full-transcript labeling tool for the 44 held-out runs behind the unlabeled disputes. No labels were added.
@@ -29,4 +29,4 @@ The first tagged snapshot of the study. No result, label or log from main at `78
 - 5 gaps in the current checks are documented in `docs/cases.md` and REPORT and pinned as expected-failure tests; they are not fixed, so the results stay as committed.
 
 ### Tests
-- 135 tests and 6 expected failures. They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README and REPORT against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).
+- 138 tests and 6 expected failures. They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README and REPORT against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).

@@ -11,7 +11,7 @@ import analyze as A
 
 ROOT = Path(__file__).parent
 S = json.loads((ROOT / "results/summary.json").read_text())
-README, REPORT = ((ROOT / f).read_text(encoding="utf-8") for f in ("README.md", "REPORT.md"))
+README, REPORT, NOTES = ((ROOT / f).read_text(encoding="utf-8") for f in ("README.md", "REPORT.md", "RELEASE_NOTES.md"))
 DEV, HO, V2 = S["development"], S["held_out"], S["regraded_v2_rubrics"]["held_out"]
 LUNA, MISTRAL = "GPT-6 Luna judge", "Mistral Small judge"
 
@@ -118,7 +118,19 @@ def test_readme_visibility_numbers():
         changed = lambda v: v["pass_to_fail"] + v["fail_to_pass"]  # noqa: E731
         assert f"| {name} | {d['pass']} | {changed(d)} | {h['pass']} | {changed(h)} |" in README
     d, h = dev["v2_no_reply"], ho["v2_no_reply"]
-    assert f"{d['pass_to_fail']} of 336 development runs and {h['pass_to_fail']} of 336 held-out runs change verdict" in README
+    assert (f"flips {d['pass_to_fail']} of 336 development verdicts and {h['pass_to_fail']} of 336 held-out verdicts "
+            "from pass to fail") in README
+    # first screen and section 1: how many of the flipped runs have a label, and what it says
+    assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
+    assert (f"{d['changed_labeled_pass']} of the {d['pass_to_fail']} and {h['changed_labeled_pass']} of the {h['pass_to_fail']} have a label, "
+            f"and each label says pass. The other {d['changed_unlabeled'] + h['changed_unlabeled']} runs were never judged") in README
+    assert (f"Of the {h['pass_to_fail']} in the held-out round, {h['changed_labeled_pass']} have a label, each pass, and "
+            f"{h['changed_unlabeled']} were not in dispute") in README
+    assert (f"{d['pass_to_fail']} of {dev['v2_full']['pass']} in development and {h['pass_to_fail']} of {ho['v2_full']['pass']} "
+            "in the held-out round") in README
+    labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
+    assert f"{labeled} of those {d['pass_to_fail'] + h['pass_to_fail']} runs have a label, each pass" in REPORT
+    assert f"{labeled} of the {d['pass_to_fail'] + h['pass_to_fail']} flipped runs have a label, each pass" in NOTES
     assert all(v[c]["fail_to_pass"] == 0 for v in (dev, ho) for c in ("v2_no_reply", "v2_no_calls", "v2_neither"))
     assert len(set(d["changed_by_task"]) | set(h["changed_by_task"])) == 7 and "all within 7 of the 28 tasks" in README
     # hiding both changes exactly what hiding the reply changes
@@ -127,6 +139,15 @@ def test_readme_visibility_numbers():
     o, full = d["vs_original_checks"], dev["v2_full"]["vs_original_checks"]
     assert f"same verdict as the first version on {o['same_verdict']} of 336 runs (the full check: {full['same_verdict']})" in README
     assert f"Of the {o['original_false_fails']} runs the first version failed and the labels pass, the reply-blind check fails {o['of_those_this_view_also_fails']}" in README
+    control = full["of_those_this_view_also_fails"]
+    assert (f"The full check already fails {control} of the {o['original_false_fails']}, so hiding the reply accounts for "
+            f"{o['of_those_this_view_also_fails'] - control}") in README
+    assert (f"The full v2 check already fails {control} of the {o['original_false_fails']}, so hiding the reply accounts for "
+            f"{o['of_those_this_view_also_fails'] - control}") in REPORT
+    assert (f"agrees with the stored v1 verdict on {o['same_verdict']} of 336 runs, and fails {o['of_those_this_view_also_fails']} of the "
+            f"{o['original_false_fails']} labeled runs") in REPORT
+    assert (f"Of the {d['pass_to_fail']} development runs that change, {d['changed_labeled_pass']} have a pass or fail label" in REPORT
+            and f"only {h['changed_labeled_pass']} of the {h['pass_to_fail']} changed runs have a label, all pass. The other {h['changed_unlabeled']} were" in REPORT)
     assert f"the reply-blind check is right on {d['labeled']['right']}, the full check on {dev['v2_full']['labeled']['right']}" in README
     assert f"({dev['v2_full']['pass']} to {d['pass']}, and {ho['v2_full']['pass']} to {h['pass']}, of 336)" in README
 
@@ -144,8 +165,16 @@ def test_readme_rubric_effect_rows(rnd, judge):
 
 def test_readme_rubric_effect_prose():
     luna, mis = (PJ["held_out"]["rubric_effect"]["checks v2"][j] for j in (LUNA, MISTRAL))
-    assert (f"went from {luna['disputes_v1']} to {luna['disputes_v2']} ({luna['resolved']} settled, {luna['introduced']} new) and "
-            f"Mistral Small's from {mis['disputes_v1']} to {mis['disputes_v2']} ({mis['resolved']} settled, {mis['introduced']} new)") in README
+    assert (f"went from {luna['disputes_v1']} disputes with the check to {luna['disputes_v2']} ({luna['resolved']} gone, {luna['introduced']} new) and "
+            f"Mistral Small from {mis['disputes_v1']} to {mis['disputes_v2']} ({mis['resolved']} gone, {mis['introduced']} new)") in README
+    # how many of the new disputes have no label: the claim is "most", not "all"
+    assert luna["introduced_labeled"] > 0 and mis["introduced_labeled"] == 0
+    assert (f"{luna['introduced_unlabeled']} of Luna's {luna['introduced']} new held-out disputes have no label and all "
+            f"{mis['introduced_unlabeled']} of Mistral's") in README
+    assert f"{luna['introduced_unlabeled']} of Luna's {luna['introduced']} and all {mis['introduced_unlabeled']} of Mistral's have no label" in REPORT
+    for text in (README, REPORT, NOTES):
+        assert "The new disputes are on runs nobody labeled" not in text
+        assert "No judge graded" in text
     assert luna["rate_change_task_boot95"][0] < 0 < luna["rate_change_task_boot95"][1]  # "cannot be told from zero"
     assert mis["rate_change_task_boot95"][0] < 0 < mis["rate_change_task_boot95"][1]
     assert f"drop of {-luna['net_change']} disputes is {pct(-luna['relative_change'])}% of {luna['disputes_v1']}" in README
@@ -226,6 +255,37 @@ def test_report_new_section_numbers():
             f"{r('majority of check at run time and both v1-rubric judges')}, checks v2 {r('checks v2')}, checks v3 {r('checks v3')}, "
             f"Luna {r(LUNA + ', v1 rubrics')} with v1 rubrics and {r(LUNA + ', v2 rubrics')} with v2, "
             f"Mistral {r(MISTRAL + ', v1 rubrics')} and {r(MISTRAL + ', v2 rubrics')}") in REPORT
+
+
+def test_report_missing_verdicts_and_bounds():
+    m = lambda rnd, j: PJ[rnd]["rubric_effect"]["checks v2"][j]["missing"]  # noqa: E731
+    h, d = m("held_out", LUNA), m("development", LUNA)
+    assert (f"on {h['missing_v1_only']} held-out runs with v1 rubrics only, {h['missing_v2_only']} with v2 only and {h['missing_both']} with both; "
+            f"in development {d['missing_v1_only']}, {d['missing_v2_only']} and {d['missing_both']}") in REPORT
+    assert sum(m("held_out", MISTRAL).values()) == 0 and m("development", MISTRAL) == {"missing_v1_only": 1, "missing_v2_only": 0, "missing_both": 0}
+    b = PJ["held_out"]["accuracy_bounds"]["checks v2"]
+    assert (f"{b['unlabeled']} of 336 held-out runs have no label" in REPORT
+            and f"between {pct(b['accuracy_bounds'][0], 1)}% and {pct(b['accuracy_bounds'][1], 1)}%" in REPORT)
+    ll, ml = (PJ["held_out"]["rubric_effect"]["checks v2"][j]["leave_one_task_out"] for j in (LUNA, MISTRAL))
+    assert f"the net change stays between {ll['net_change_range'][0]} and {ll['net_change_range'][1]}" in REPORT
+    net = PJ["held_out"]["rubric_effect"]["checks v2"][MISTRAL]["net_change"]
+    assert f"held-out net change from +{net} to {ml['net_change_range'][0]}" in REPORT and ml["task_removed_for_low"] == "policy-03"
+
+
+def test_no_judge_graded_a_run_twice_with_one_rubric():
+    """The documents say run-to-run judge noise is not measured because no repeat exists. Keep that true."""
+    for f in ("results/judged-all.jsonl", "results/judged-heldout.jsonl", *A.REGRADE.values()):
+        rows = A.jl(f)
+        assert len(rows) == len({(r["judge"], *A.key(r)) for r in rows}) == 672
+
+
+def test_authorship_is_not_claimed():
+    """Who wrote the first versions and who made the labels is not recorded; no document may state it as fact."""
+    for text in (README, REPORT, NOTES):
+        for claim in ("One person wrote", "one person wrote", "written by one person", "One human labeler", "one human labeler",
+                      "that person's hand labels"):
+            assert claim not in text, claim
+    assert "Not recorded, and asked of the author" in README
 
 
 def test_spotcheck_bound():

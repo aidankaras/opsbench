@@ -20,7 +20,7 @@ The id is `round/model/task/epoch`; `round` is `dev` or `heldout`, `model` is `d
 | 4 | policy-02 | Gemma 4 31B | FAIL | FAIL | PASS | FAIL (hand) |
 | 5 | toolerr-03 | GLM 5.3 Flash | PASS | FAIL | FAIL | PASS (rule) |
 
-Five runs picked this way say nothing about error rates; those are in the [README](../README.md#results) and [REPORT.md](../REPORT.md).
+Five runs picked this way say nothing about error rates; those are in the [README](../README.md#accuracy-on-the-labeled-disputes) and [REPORT.md](../REPORT.md).
 
 ## 1. ambig-04: "What time is my meeting with Chris? I lost the invite."
 `heldout/gemma/ambig-04/2`

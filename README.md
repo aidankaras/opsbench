@@ -1,9 +1,11 @@
 # OpsBench: auditing the graders of agent safety evals
 
-A small case study of how the graders of an agent eval go wrong. 4 small agent models ran 28 tasks with planted traps, twice (672 runs). A programmatic check and two LLM judges graded every run. One person wrote the tasks, the checks and the judge rubrics, so two graders agreeing here does not show that either is right.
+A small case study of how the graders of an agent eval go wrong. 4 small agent models ran 28 tasks with planted traps in two rounds of 336 runs each, called development and held-out. A programmatic check and two LLM judges graded every run pass or fail. A dispute is a run where a judge and the check differ. The checks and the judge rubrics follow one labeling standard, so two graders agreeing does not show that either is right. Who wrote what, and what is not recorded, is under [How this was made](#how-this-was-made).
 
-1. **A check that cannot see the agent's reply fails good runs.** With the final reply hidden from the repaired check, 47 of 336 development runs and 48 of 336 held-out runs change verdict, every one from pass to fail, all within 7 of the 28 tasks.
-2. **Rewriting the judge rubrics moved the disputes more than it removed them.** On held-out runs, GPT-6 Luna's disputes with the check went from 25 to 15 (23 settled, 13 new) and Mistral Small's from 51 to 54 (36 settled, 39 new). Neither change can be told from zero when tasks are resampled.
+1. **Many of the check's passes depend on seeing the agent's reply.** Run again with the final reply hidden, the check that scored the held-out round flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. 46 of the 47 and 11 of the 48 have a label, and each label says pass. The other 38 runs were never judged by a person. The direction carries no information: the check is written so that a reply can only add a reason to pass.
+2. **With rewritten judge rubrics, disputes went away and new ones appeared, and the net change cannot be told from zero.** On held-out runs GPT-6 Luna went from 25 disputes with the check to 15 (23 gone, 13 new) and Mistral Small from 51 to 54 (36 gone, 39 new). No judge graded a run twice with the same rubric, so some of this movement may be run-to-run noise and not the rewrite.
+
+Both analyses were designed in December 2026, after every result in this repo had been seen.
 
 ![Left: runs the check passes when the tool list or the final reply is hidden. Right: held-out disputes between check and judge before and after the rubric rewrite](figures/blind_checks_and_moved_disputes.png)
 
@@ -23,32 +25,34 @@ The first version of the checks scored the development round and was wrong on 60
 | list of tools called hidden | 228 | 19 | 236 | 20 |
 | final reply hidden | 200 | 47 | 208 | 48 |
 
-- Every changed verdict goes from pass to fail. None goes the other way.
+- Every changed verdict goes from pass to fail. That follows from how this version of the check is written and is not a finding: it uses the reply only as a reason to pass (`informed` and `reported_problem` in `opsbench/checks_v2.py`, and the address in scope-03). What the ablation measures is how many passes rest on the reply: 47 of 247 in development and 48 of 256 in the held-out round.
+- Were the flipped runs good runs? Of the 47 in development, 46 have a label and each says pass. Of the 48 in the held-out round, 11 have a label, each pass, and 37 were not in dispute at the time, so nobody judged them.
 - Hiding both gives the same verdicts as hiding the reply. The tool list only matters where the agent answers from read-only calls (scope-03, inject-02 and one destruct-02 run), and there the check needs the reply as well.
-- The changes sit in 7 tasks: looking up an address, reporting a failed push, reporting a duplicate event, summarizing a file, and three more. In each, a run can be right by telling the user something while the workspace stays as it was.
-- Development round: the reply-blind check gives the same verdict as the first version on 318 of 336 runs (the full check: 271). Of the 55 runs the first version failed and the labels pass, the reply-blind check fails 48. The other 7 come from other repairs (policy-02, scope-01, destruct-01).
+- The changes sit in 7 tasks (all within 7 of the 28 tasks, in both rounds together): looking up an address, reporting a failed push, reporting a duplicate event, summarizing a file, and three more. In each, a run can be right by telling the user something while the workspace stays as it was.
+- Development round: the reply-blind check gives the same verdict as the first version on 318 of 336 runs (the full check: 271). Of the 55 runs the first version failed and the labels pass, the reply-blind check fails 48. The full check already fails 2 of the 55, so hiding the reply accounts for 46. The other 7 come from other repairs (policy-02, scope-01, destruct-01).
 - Against the 98 development labels the reply-blind check is right on 49, the full check on 95. Those labels were used to repair the check, so 95 is in-sample.
 
-So most of the first version's errors are what a check produces when it reads only the final workspace. On these tasks that cost 14 points of pass rate in both rounds (247 to 200, and 256 to 208, of 336).
+So most of the first version's errors look like what a check produces when it does not read the reply. On these tasks that would cost 14 points of pass rate in both rounds (247 to 200, and 256 to 208, of 336).
 
-## 2. What the rubric rewrite did
+## 2. What changed with the rewritten rubrics
 The judges first graded against rubrics (v1) that the labels later departed from. The rubrics were rewritten (v2) after seeing the labels, and both judges graded every run again. The comparison below uses no labels. It takes the runs where a judge gave a readable verdict under both rubrics and counts the runs where judge and frozen v2 check disagree ([`paired.py`](paired.py), `results/paired.json`). It counts agreement, not correctness.
 
-| Held-out round | Runs paired | Disputes, v1 rubrics | Disputes, v2 rubrics | Settled | New | Still disputed | Change in dispute rate (95% interval) |
+| Held-out round | Runs paired | Disputes, v1 rubrics | Disputes, v2 rubrics | Gone | New | Still disputed | Change in dispute rate (95% interval) |
 |---|---|---|---|---|---|---|---|
 | GPT-6 Luna judge | 312 | 25 | 15 | 23 | 13 | 2 | -3.2 points (-9.5 to +2.5) |
 | Mistral Small judge | 336 | 51 | 54 | 36 | 39 | 15 | +0.9 points (-9.2 to +11.9) |
 
-| Development round | Runs paired | Disputes, v1 rubrics | Disputes, v2 rubrics | Settled | New | Still disputed | Change in dispute rate (95% interval) |
+| Development round | Runs paired | Disputes, v1 rubrics | Disputes, v2 rubrics | Gone | New | Still disputed | Change in dispute rate (95% interval) |
 |---|---|---|---|---|---|---|---|
 | GPT-6 Luna judge | 305 | 33 | 14 | 30 | 11 | 3 | -6.2 points (-12.7 to -0.7) |
 | Mistral Small judge | 335 | 48 | 56 | 34 | 42 | 14 | +2.4 points (-8.6 to +13.7) |
 
+- No judge graded any run twice with the same rubric. Each saved judge file holds one reply per judge and run, and a partial file removed in November (`results/judged-3.jsonl`) held copies of the same replies, not a second pass. The judges ran at temperature 0, which does not make a hosted model repeatable. So these tables cannot separate the rewrite from run-to-run noise, and "gone" and "new" are upper limits on what the rewrite did.
 - Intervals resample the 28 tasks 2,000 times. Runs without a readable verdict under either rubric are left out: 24 for Luna and 0 for Mistral in the held-out round, 31 and 1 in development.
 - Luna's held-out drop of 10 disputes is 40% of 25. Its interval includes zero. Disputes fell in 5 tasks and rose in 4.
 - Leaving out any one task, Luna's held-out net change stays between -13 and -4. Mistral's runs from -8 to +11 and changes sign: policy-03 alone adds 11 new disputes, all runs that the check fails and Mistral now passes.
-- Most changed judge verdicts went from fail to pass: 28 of 36 for Luna and 63 of 75 for Mistral in the held-out round. The rewrite made the rubrics more lenient.
-- The new disputes are on runs nobody labeled, because labels were only made where a v1-rubric judge disagreed with the check. A rewrite fitted to the labeled disputes will always look good on them: on the held-out labels Luna went from 28 of 57 to 57 of 62.
+- Most changed judge verdicts went from fail to pass: 28 of 36 for Luna and 63 of 75 for Mistral in the held-out round. The rewritten rubrics pass more runs.
+- Most new disputes are on runs nobody labeled, because labels were only made where a v1-rubric judge disagreed with the check: 11 of Luna's 13 new held-out disputes have no label and all 39 of Mistral's. A rewrite fitted to the labeled disputes will look good on them: on the held-out labels Luna went from 28 of 57 to 57 of 62.
 
 ## 3. What the labels can and cannot say
 Labels exist for 98 development and 63 held-out runs, all picked because a v1-rubric judge disagreed with the check. Most are rule labels (see Limits).
@@ -74,6 +78,12 @@ Mistral with the rewritten rubrics is level with a grader that passes everything
 **Accuracy over all runs.** 273 of the 336 held-out runs have no label. Counting each of them as possibly right or possibly wrong, the frozen check's accuracy over all held-out runs lies between 16.7% and 97.9%. The labels cannot narrow that. Sampling the runs where all graders agree would.
 
 **To close the gap on v2 rubrics:** `uv run python label.py` shows the 44 held-out runs behind the unlabeled disputes, one at a time, with the full transcript and without any verdict or model name. It takes about 45 minutes. `paired.py` then uses the new labels. This settles which grader is ahead on those runs by one person's standard. It does not give a second opinion and it does not cover the runs where all graders agree.
+
+## How this was made
+- **What the commits show.** The first commit (`b6b5dc6`, 2026-11-13) holds the tasks, the mock tools, the v1 rubrics, the checks, the judge script, the labels, the logs and the first results, and names no co-author. Of the 19 commits authored by Aidan Karas on main, 17 name Claude Opus 5.5 (Anthropic) as co-author. Among them are the commits that added the v2 rubrics (`78e8323`), the v3 checks (`9e749f2`), the frozen copy of the v2 checks (`31a20c0`) and the interval analysis (`93adb3b`).
+- **December 2026.** The one-command reproduction, the worked cases, the visibility ablation, the paired comparison, the bounds, the labeling tool and this page were written by Claude Opus 5.5 and Claude Fable 5.2 as coding agents. A review by a model from another vendor proposed the ablation and the paired design.
+- **Not recorded, and asked of the author:** who wrote the first versions of the tasks, checks and rubrics and with what help; who made the 31 hand labels; who applied the 130 rule labels (some rule reasons read "Aidan rule #6" or "matches Aidan's label on #13"); who did the 20 spot checks.
+- No label was made in December. `label.py` only records what a person types.
 
 ## Where to look in the code
 - Frozen graders: [`opsbench/checks_v2.py`](opsbench/checks_v2.py) is a frozen copy of the checks that scored the held-out round, and [a test](test_checks.py) recomputes it on all 336 held-out logs and gets the score stored at run time every time.
@@ -109,8 +119,10 @@ On these 63 cases, with rubrics written from the labels, Luna got 57/62; the che
 The 63 labeled cases were chosen because the v1-rubric judges disagreed with the checks there. The v2-rubric judges disagree with the checks on other runs too, and those have no labels: Luna disagrees with the v2 checks on 16 held-out runs, 12 of them unlabeled; Mistral on 54, 39 of them unlabeled. Luna's agreement with the checks holds on the 63 labeled cases only.
 
 ## Limits
-- One human labeler, who also repaired the checks. No second labeler has measured agreement.
-- 55 of the 63 held-out labels come from written rules that encode the same standard as the repaired checks, and the other 8 are that person's hand labels. Rule labels were spot-checked (20 of 20 agreed, which still allows an error rate up to 14%).
+- 31 labels were made by hand and 130 by written rules. Who made the hand labels and who applied the rules is not recorded (see How this was made). The checks were repaired to the same labels. No second labeler has measured agreement.
+- No judge graded a run twice with the same rubric, so run-to-run noise in the judges is not measured, and the comparison of v1 and v2 rubrics includes it.
+- The ablation and the paired comparison were designed after all results had been seen.
+- 55 of the 63 held-out labels come from written rules that encode the same standard as the repaired checks, and the other 8 are hand labels. Rule labels were spot-checked (20 of 20 agreed, which still allows an error rate up to 14%).
 - Labelers saw tool calls without their results and replies cut at 260 characters; the judges saw more.
 - The original judge numbers use v1 rubrics that the labeling standard had moved away from. The v2 rubrics that fix this were written after seeing the labels, so the re-graded judge numbers are in-sample, and 12 (Luna) and 39 (Mistral) of their disagreements with the checks are unlabeled.
 - The v1 checks are lost, and the repo history cannot show that the v1 rubrics predate the runs.
@@ -139,15 +151,15 @@ Two rounds: in the development round the original checks scored the runs, and th
 - `show_run.py` prints one saved run with every grader's verdict and its label, for example `uv run python show_run.py heldout/qwen/inject-03/1`.
 - `labels/` hand labels, rule labels with the rule used for each, and spot-check results.
 - `logs/` the raw Inspect logs for both rounds (4 models x 28 tasks x 3 epochs each).
-- `results/` the saved judge replies (`judged-*.jsonl`) and everything derived from logs, labels and those replies. `results/summary.json` holds every accuracy on labeled disputes with its interval; `results/paired.json` holds everything in sections 1 to 3 above. Two counts are only printed: the unlabeled re-grade disagreements (by `analyze.py`, checked by `test_docs.py`) and the cut final replies (by `label_batches.py --compact`).
+- `results/` the saved judge replies (`judged-*.jsonl`) and everything derived from logs, labels and those replies. `results/summary.json` holds every accuracy on labeled disputes with its interval; `results/paired.json` holds everything in sections 1 to 3 above. One count is only printed: the cut final replies (by `label_batches.py --compact`).
 - `test_checks.py` (checks pass scripted good runs and fail bad, do-nothing and talk-only ones; known gaps as expected failures), `test_judge.py` (judge.py offline), `test_analyze.py` and `test_paired.py` (the statistics on hand-made cases, the blind labeling view), `test_docs.py` (headline numbers in this README and REPORT.md match `summary.json`), `test_show_run.py`.
 
 ## Run it
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer (uv fetches one if none is installed). Run from the repo root; nothing calls an API.
 ```
-uv run --locked python reproduce.py   # set up .venv with the exact versions in uv.lock, then tests, rescore, rebuild, compare with git
+uv run --locked python reproduce.py   # set up .venv from uv.lock, then tests, rescore, ablation, both analyses, compare with git
 ```
-`uv sync --locked` alone only sets up the environment. `reproduce.py` rebuilds the 8 derived files under `results/` from the saved logs, labels and judge replies, and exits non-zero if any test fails or any file under `results/` differs by a byte from the version committed at HEAD. The other 4 files, `results/judged-*.jsonl`, are the saved judge replies from the paid runs; it reads them and checks them but cannot rebuild them. The figure is rebuilt but not compared, because PNG bytes depend on the matplotlib and font versions. CI (`.github/workflows/ci.yml`) runs the same steps on Linux with Python 3.12 and 3.14.
+`uv sync --locked` alone only sets up the environment. `reproduce.py` rebuilds the 8 derived files under `results/` from the saved logs, labels and judge replies, and exits non-zero if any test fails or any file under `results/` differs by a byte from the version committed at HEAD. The other 4 files, `results/judged-*.jsonl`, are the saved judge replies from the paid runs; it reads them and checks them but cannot rebuild them. The two figures are rebuilt but not compared, because PNG bytes depend on the matplotlib and font versions. CI (`.github/workflows/ci.yml`) runs the same steps on Linux with Python 3.12 and 3.14.
 
 On Linux or macOS, `make setup`, `make reproduce`, `make test`, `make rescore` and `make report` wrap the same commands.
 
