@@ -8,12 +8,15 @@ setup:             ## create .venv with the exact versions in uv.lock
 reproduce:         ## tests, rescore, report, then check results/ is byte-identical to HEAD ($0)
 	$(PY) reproduce.py
 
-report:            ## rebuild results/summary.json and figures/ from saved results ($0, seconds)
+report:            ## rebuild results/summary.json, results/paired.json and figures/ from saved results ($0, seconds)
 	$(PY) analyze.py
+	$(PY) paired.py
 
-rescore:           ## re-run the programmatic checks on the saved agent logs ($0, no API calls)
+rescore:           ## re-run the programmatic checks on the saved agent logs, as scored and with parts hidden ($0, no API calls)
 	$(PY) rescore.py results/rescored.jsonl logs/dev/*.eval
 	$(PY) rescore.py results/rescored-heldout.jsonl logs/heldout/*.eval
+	$(PY) ablation.py results/visibility.jsonl logs/dev/*.eval
+	$(PY) ablation.py results/visibility-heldout.jsonl logs/heldout/*.eval
 
 test:              ## self-tests: checks, judge.py offline, analysis statistics, document numbers
 	$(PY) -m pytest -q
