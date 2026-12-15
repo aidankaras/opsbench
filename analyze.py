@@ -3,7 +3,7 @@
 Usage: python analyze.py   ->  results/summary.json, results/heldout-check-errors.jsonl,
                                results/judge-errors-by-item.json, figures/grader_accuracy.png
 Accuracy is measured only on runs where the graders disagreed and a label exists. Labels come from
-two sources, reported apart: hand labels (one human) and rule labels (written rules applied to
+two sources, reported apart: hand labels and rule labels (written rules applied to
 clear-cut cases). Every rate gets a Wilson 95% interval and a task-clustered bootstrap 95% interval
 (tasks resampled with replacement, fixed seed, so the output is identical on every run).
 """
@@ -235,7 +235,7 @@ def draw_figure(dev, ho, regraded):
 
     luna = ho["GPT-6 Luna judge"]["n"]
     note = (f"4 agent models x 28 tasks x 3 runs per round. Labels: development {src(dev)}; held-out {src(ho)}.\n"
-            "One human labeler; no second labeler has checked the labels. Right of each bar: runs right / labeled runs.\n"
+            "Who made the labels is not recorded in the repo; no second labeler has checked them. Right of each bar: runs right / labeled runs.\n"
             f"GPT-6 Luna gave no readable verdict on {ho['labeled'] - luna} labeled held-out runs with v1 rubrics")
     if regraded:
         note += f" and {ho['labeled'] - regraded['GPT-6 Luna judge']['n']} with v2 rubrics"

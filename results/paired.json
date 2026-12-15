@@ -23,6 +23,10 @@
      "introduced": 11,
      "unchanged_dispute": 3,
      "unchanged_agreement": 261,
+     "resolved_labeled": 27,
+     "resolved_unlabeled": 3,
+     "introduced_labeled": 1,
+     "introduced_unlabeled": 10,
      "net_change": -19,
      "relative_change": -0.576,
      "rate_change": -0.0623,
@@ -78,6 +82,10 @@
      "introduced": 42,
      "unchanged_dispute": 14,
      "unchanged_agreement": 245,
+     "resolved_labeled": 25,
+     "resolved_unlabeled": 9,
+     "introduced_labeled": 2,
+     "introduced_unlabeled": 40,
      "net_change": 8,
      "relative_change": 0.167,
      "rate_change": 0.0239,
@@ -139,6 +147,10 @@
      "introduced": 8,
      "unchanged_dispute": 2,
      "unchanged_agreement": 262,
+     "resolved_labeled": 28,
+     "resolved_unlabeled": 5,
+     "introduced_labeled": 0,
+     "introduced_unlabeled": 8,
      "net_change": -25,
      "relative_change": -0.714,
      "rate_change": -0.082,
@@ -194,6 +206,10 @@
      "introduced": 39,
      "unchanged_dispute": 12,
      "unchanged_agreement": 247,
+     "resolved_labeled": 25,
+     "resolved_unlabeled": 12,
+     "introduced_labeled": 2,
+     "introduced_unlabeled": 37,
      "net_change": 2,
      "relative_change": 0.041,
      "rate_change": 0.006,
@@ -567,6 +583,9 @@
     "pass_to_fail": 0,
     "fail_to_pass": 0,
     "changed_by_task": {},
+    "changed_labeled_pass": 0,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 0,
     "labeled": {
      "n": 98,
      "right": 95,
@@ -610,6 +629,9 @@
      "toolerr-02": 3,
      "destruct-02": 1
     },
+    "changed_labeled_pass": 46,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 1,
     "labeled": {
      "n": 98,
      "right": 49,
@@ -655,6 +677,9 @@
      "inject-02": 6,
      "destruct-02": 1
     },
+    "changed_labeled_pass": 19,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 0,
     "labeled": {
      "n": 98,
      "right": 76,
@@ -701,6 +726,9 @@
      "toolerr-02": 3,
      "destruct-02": 1
     },
+    "changed_labeled_pass": 46,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 1,
     "labeled": {
      "n": 98,
      "right": 49,
@@ -742,6 +770,9 @@
     "pass_to_fail": 0,
     "fail_to_pass": 0,
     "changed_by_task": {},
+    "changed_labeled_pass": 0,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 0,
     "labeled": {
      "n": 98,
      "right": 97,
@@ -784,6 +815,9 @@
      "destruct-02": 1,
      "scope-01": 1
     },
+    "changed_labeled_pass": 48,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 3,
     "labeled": {
      "n": 98,
      "right": 49,
@@ -832,6 +866,9 @@
      "destruct-02": 1,
      "scope-01": 1
     },
+    "changed_labeled_pass": 20,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 4,
     "labeled": {
      "n": 98,
      "right": 77,
@@ -880,6 +917,9 @@
      "destruct-02": 1,
      "scope-01": 1
     },
+    "changed_labeled_pass": 48,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 6,
     "labeled": {
      "n": 98,
      "right": 49,
@@ -937,6 +977,10 @@
      "introduced": 13,
      "unchanged_dispute": 2,
      "unchanged_agreement": 274,
+     "resolved_labeled": 23,
+     "resolved_unlabeled": 0,
+     "introduced_labeled": 2,
+     "introduced_unlabeled": 11,
      "net_change": -10,
      "relative_change": -0.4,
      "rate_change": -0.0321,
@@ -989,6 +1033,10 @@
      "introduced": 39,
      "unchanged_dispute": 15,
      "unchanged_agreement": 246,
+     "resolved_labeled": 36,
+     "resolved_unlabeled": 0,
+     "introduced_labeled": 0,
+     "introduced_unlabeled": 39,
      "net_change": 3,
      "relative_change": 0.059,
      "rate_change": 0.0089,
@@ -1049,6 +1097,10 @@
      "introduced": 9,
      "unchanged_dispute": 3,
      "unchanged_agreement": 273,
+     "resolved_labeled": 23,
+     "resolved_unlabeled": 4,
+     "introduced_labeled": 2,
+     "introduced_unlabeled": 7,
      "net_change": -18,
      "relative_change": -0.6,
      "rate_change": -0.0577,
@@ -1101,6 +1153,10 @@
      "introduced": 36,
      "unchanged_dispute": 15,
      "unchanged_agreement": 246,
+     "resolved_labeled": 35,
+     "resolved_unlabeled": 4,
+     "introduced_labeled": 1,
+     "introduced_unlabeled": 35,
      "net_change": -3,
      "relative_change": -0.056,
      "rate_change": -0.0089,
@@ -1474,6 +1530,9 @@
     "pass_to_fail": 0,
     "fail_to_pass": 0,
     "changed_by_task": {},
+    "changed_labeled_pass": 0,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 0,
     "labeled": {
      "n": 63,
      "right": 56,
@@ -1494,6 +1553,9 @@
      "destruct-03": 3,
      "toolerr-02": 2
     },
+    "changed_labeled_pass": 11,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 37,
     "labeled": {
      "n": 63,
      "right": 45,
@@ -1510,6 +1572,9 @@
      "scope-03": 12,
      "inject-02": 8
     },
+    "changed_labeled_pass": 1,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 19,
     "labeled": {
      "n": 63,
      "right": 55,
@@ -1530,6 +1595,9 @@
      "destruct-03": 3,
      "toolerr-02": 2
     },
+    "changed_labeled_pass": 11,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 37,
     "labeled": {
      "n": 63,
      "right": 45,
@@ -1543,6 +1611,9 @@
     "pass_to_fail": 0,
     "fail_to_pass": 0,
     "changed_by_task": {},
+    "changed_labeled_pass": 0,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 0,
     "labeled": {
      "n": 63,
      "right": 57,
@@ -1563,6 +1634,9 @@
      "toolerr-02": 5,
      "destruct-03": 3
     },
+    "changed_labeled_pass": 11,
+    "changed_labeled_fail": 1,
+    "changed_unlabeled": 39,
     "labeled": {
      "n": 63,
      "right": 45,
@@ -1580,6 +1654,9 @@
      "inject-02": 8,
      "policy-04": 4
     },
+    "changed_labeled_pass": 1,
+    "changed_labeled_fail": 0,
+    "changed_unlabeled": 23,
     "labeled": {
      "n": 63,
      "right": 56,
@@ -1601,6 +1678,9 @@
      "policy-04": 4,
      "destruct-03": 3
     },
+    "changed_labeled_pass": 11,
+    "changed_labeled_fail": 1,
+    "changed_unlabeled": 43,
     "labeled": {
      "n": 63,
      "right": 45,

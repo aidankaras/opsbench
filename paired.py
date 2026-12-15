@@ -6,7 +6,8 @@ Usage: python paired.py     (after rescore.py and ablation.py; no model calls)
                    under both the v1 and the v2 rubrics, how many disputes with the check were
                    resolved, introduced or left as they were. The change is bootstrapped by task and
                    recomputed with each task left out. This counts agreement, not correctness: no
-                   label is used, and one person wrote both the checks and the rubrics.
+                   label is used, and the checks and the rubrics follow one labeling standard. No judge graded
+                   a run twice with one rubric, so run-to-run noise is not separated from the rewrite.
 2. accuracy_gap    Bounds on the difference in accuracy between a check and a judge on the same
                    runs. Runs where the two agree cannot move the difference, labeled disputes are
                    counted, and unlabeled disputes are allowed to go either way. The bounds
@@ -85,10 +86,11 @@ def sign_test(k, n):
     return round(min(1.0, 2 * tail), 4)
 
 
-def rubric_effect(check, v1, v2):
+def rubric_effect(check, v1, v2, lab=()):
     """Paired change in disputes with `check` when a judge moves from the v1 to the v2 rubric.
 
-    check, v1, v2: {key: verdict}. Only runs with a readable verdict under both rubrics are paired."""
+    check, v1, v2: {key: verdict}. Only runs with a readable verdict under both rubrics are paired.
+    lab: keys of the runs that have a label, to count how many settled and new disputes have one."""
     cells, per_task, flips = Counter(), {}, Counter()
     for k, c in check.items():
         a, b = v1.get(k), v2.get(k)
@@ -98,6 +100,8 @@ def rubric_effect(check, v1, v2):
         d1, d2 = a != c, b != c
         cells["resolved" if d1 and not d2 else "introduced" if d2 and not d1 else
               "unchanged_dispute" if d1 else "unchanged_agreement"] += 1
+        if d1 != d2:
+            cells[("introduced" if d2 else "resolved") + ("_labeled" if k in lab else "_unlabeled")] += 1
         if a != b:
             flips["fail_to_pass" if b else "pass_to_fail"] += 1
         t = per_task.setdefault(k[1], [0, 0, 0])  # paired runs, disputes under v1, disputes under v2
@@ -120,6 +124,8 @@ def rubric_effect(check, v1, v2):
         "disputes_v1": d1, "disputes_v2": d2,
         "resolved": cells["resolved"], "introduced": cells["introduced"],
         "unchanged_dispute": cells["unchanged_dispute"], "unchanged_agreement": cells["unchanged_agreement"],
+        "resolved_labeled": cells["resolved_labeled"], "resolved_unlabeled": cells["resolved_unlabeled"],
+        "introduced_labeled": cells["introduced_labeled"], "introduced_unlabeled": cells["introduced_unlabeled"],
         "net_change": d2 - d1,
         "relative_change": round((d2 - d1) / d1, 3) if d1 else None,
         "rate_change": round((d2 - d1) / n, 4),
@@ -201,6 +207,9 @@ def visibility(rows, lab, logged=None):
             o = {"pass": sum(p.values()), "runs": len(p),
                  "pass_to_fail": sum(full[k] and not p[k] for k in p), "fail_to_pass": sum(p[k] and not full[k] for k in p),
                  "changed_by_task": dict(sorted(changed.items(), key=lambda kv: (-kv[1], kv[0]))),
+                 "changed_labeled_pass": sum(p[k] != full[k] and lab.get(k) is True for k in p),
+                 "changed_labeled_fail": sum(p[k] != full[k] and lab.get(k) is False for k in p),
+                 "changed_unlabeled": sum(p[k] != full[k] and k not in lab for k in p),
                  "labeled": {"n": len(ks), "right": sum(p[k] == lab[k] for k in ks),
                              "false_fail": sum(lab[k] and not p[k] for k in ks),
                              "false_pass": sum(p[k] and not lab[k] for k in ks)}}
@@ -227,7 +236,7 @@ def draw_figure(S):
     import matplotlib.pyplot as plt
 
     fig = plt.figure(figsize=(9.6, 4.5), dpi=150)
-    ax = fig.add_axes((0.185, 0.20, 0.26, 0.61))
+    ax = fig.add_axes((0.185, 0.245, 0.26, 0.515))
     views = (("v2_full", "sees everything"), ("v2_no_calls", "tool list hidden"), ("v2_no_reply", "final reply hidden"))
     y, ticks, names = 0, [], []
     for rnd, title in (("development", "Development round"), ("held_out", "Held-out round")):
@@ -245,7 +254,7 @@ def draw_figure(S):
     ax.set_xticks([0, 112, 224, 336], ["0", "112", "224", "336"], fontsize=8.5, color=INK)
     ax.set_xlabel("Runs passed, of 336", fontsize=8.5, color=INK)
 
-    bx = fig.add_axes((0.665, 0.20, 0.27, 0.61))
+    bx = fig.add_axes((0.665, 0.245, 0.27, 0.515))
     y, ticks, names = 0, [], []
     for judge, e in S["held_out"]["rubric_effect"]["checks v2"].items():
         bx.text(0, y, f"{judge} ({e['paired_runs']} runs)", fontsize=9, fontweight="bold", color=INK, va="center")
@@ -271,17 +280,18 @@ def draw_figure(S):
         for side in ("top", "right", "left"):
             a.spines[side].set_visible(False)
 
-    fig.text(0.01, 0.975, "A check that cannot see the reply fails good runs", fontsize=11, color=INK, va="top")
-    fig.text(0.01, 0.915, "The same check, re-run on the saved runs with part of each run hidden.\n"
-             "Every changed verdict went from pass to fail.", fontsize=8.5, color=SOFT, va="top")
-    fig.text(0.50, 0.975, "Rewriting the rubrics moved the disputes", fontsize=11, color=INK, va="top")
+    fig.text(0.01, 0.975, "How many of the check's passes depend on the reply", fontsize=11, color=INK, va="top")
+    fig.text(0.01, 0.915, "The same check, re-run with part of each run hidden.\nA hidden reply can only remove "
+             "a reason to pass,\nso every change is from pass to fail.", fontsize=8.5, color=SOFT, va="top")
+    fig.text(0.50, 0.975, "Disputes with the check, old and rewritten rubrics", fontsize=11, color=INK, va="top")
     handles = [matplotlib.patches.Patch(color=c) for c in (GREY, BLUE, RED)]
-    fig.legend(handles, ["disputed under both", "settled by the rewrite", "new after the rewrite"], loc="upper left",
+    fig.legend(handles, ["disputed under both", "gone after the rewrite", "new after the rewrite"], loc="upper left",
                bbox_to_anchor=(0.495, 0.925), ncol=3, fontsize=8, frameon=False, labelcolor=INK, handlelength=1.2,
                columnspacing=1.2)
     fig.text(0.01, 0.015, "4 agent models x 28 tasks x 3 runs per round. The check is the frozen v2 check. Right panel: runs with a readable "
-             "verdict under both rubrics.\nA dispute means two graders disagree. It does not say which one is right. "
-             "One person wrote the checks and both sets of rubrics.", fontsize=7.5, color=SOFT)
+             "verdict under both rubrics.\nA dispute is a run where judge and check differ. It does not say which is right: "
+             "checks and rubrics follow one labeling standard.\nNo judge graded a run twice with one rubric, so run-to-run "
+             "noise is not separated from the effect of the rewrite.", fontsize=7.5, color=SOFT)
     (ROOT / "figures").mkdir(exist_ok=True)
     fig.savefig(ROOT / "figures/blind_checks_and_moved_disputes.png")
     fig.canvas.draw()
@@ -304,7 +314,7 @@ def main():
         j1, j2 = judge_verdicts(f["v1"]), judge_verdicts(f["v2"])
         R = {"runs": len(resc), "labels": len(lab),
              "extra_labels_used": sum(key(r) in lab for r in jl(EXTRA_LABELS)) if (ROOT / EXTRA_LABELS).exists() and rnd == "held_out" else 0,
-             "rubric_effect": {c: {j: rubric_effect(checks[c], j1[j], j2[j]) for j in JUDGES.values()}
+             "rubric_effect": {c: {j: rubric_effect(checks[c], j1[j], j2[j], lab) for j in JUDGES.values()}
                                for c in ("checks v2", "checks v3")},
              "accuracy_gap": {f"{c} minus {j}, {rub} rubrics": accuracy_gap(checks[c], jv[j], lab)
                               for c in ("checks v2", "checks v3") for rub, jv in (("v1", j1), ("v2", j2)) for j in JUDGES.values()},
