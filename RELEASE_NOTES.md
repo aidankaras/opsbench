@@ -29,4 +29,4 @@ The first tagged snapshot of the study. No result, label or log from main at `78
 - 5 gaps in the current checks are documented in `docs/cases.md` and REPORT and pinned as expected-failure tests; they are not fixed, so the results stay as committed.
 
 ### Tests
-- 132 tests and 6 expected failures. They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README and REPORT against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).
+- 135 tests and 6 expected failures. They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README and REPORT against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).

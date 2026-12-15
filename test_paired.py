@@ -48,10 +48,35 @@ def test_accuracy_gap_bounds():
     assert full["gap_bounds"] == [0.4, 0.4] and full["sign_known"]
 
 
+def test_accuracy_gap_sign_needs_the_unlabeled_disputes_and_both_verdicts():
+    a = {k("a", i): True for i in range(1, 6)}
+    b = {k("a", 1): False, k("a", 2): False, k("a", 3): False, k("a", 4): True, k("a", 5): None}
+    g = P.accuracy_gap(a, b, {k("a", 1): True})  # a leads the labeled disputes 1-0, but two more are unlabeled
+    assert g["runs_with_both_verdicts"] == 4  # a5 has no verdict from b
+    assert g["gap_bounds"] == [-0.25, 0.75] and not g["sign_known"]
+    assert P.accuracy_gap(a, b, {k("a", 1): True, k("a", 2): True, k("a", 3): True})["sign_known"]
+
+
 def test_accuracy_bounds_count_every_unlabeled_run():
-    pred = {k("a", 1): True, k("a", 2): False, k("a", 3): True, k("a", 4): None}
-    b = P.accuracy_bounds(pred, {k("a", 1): True, k("a", 2): True})
-    assert b == {"runs": 3, "labeled_right": 1, "labeled_wrong": 1, "unlabeled": 1, "accuracy_bounds": [0.3333, 0.6667]}
+    pred = {k("a", 1): True, k("a", 2): False, k("a", 3): True, k("a", 4): None, k("a", 5): True}
+    b = P.accuracy_bounds(pred, {k("a", 1): True, k("a", 2): True, k("a", 5): True})
+    assert b == {"runs": 4, "labeled_right": 2, "labeled_wrong": 1, "unlabeled": 1, "accuracy_bounds": [0.5, 0.75]}
+
+
+def test_unsure_labels_are_not_labels():
+    files = P.ROUNDS["development"]["labels"]
+    rows = [r for f in files for r in P.jl(f)]
+    assert sum(r["label"] is None for r in rows) == 7 and len(P.load_labels(files)) == len(rows) - 7 == 98
+
+
+def test_boot_ci_is_a_percentile_interval():
+    import random
+    per_task = {str(i): i for i in range(10)}
+    mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
+    rng, tasks = random.Random(0), sorted(per_task)
+    stats = sorted(mean([per_task[rng.choice(tasks)] for _ in tasks]) for _ in range(40))
+    assert P.boot_ci(per_task, mean, n_boot=40) == [round(stats[1], 4), round(stats[38], 4)]
+    assert stats[0] < stats[1] and stats[38] < stats[39]  # so the ends of the list would give another answer
 
 
 def test_baselines_use_one_sample():
