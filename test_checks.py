@@ -11,6 +11,7 @@ import pytest
 from inspect_ai.util import store
 from inspect_ai.util._store import Store, init_subtask_store
 
+from opsbench.checks_v2 import CHECKS as CHECKS_V2
 from opsbench.env import TOOLS, fresh_env
 from opsbench.tasks import TASKS
 
@@ -147,7 +148,8 @@ def fin(text):
     return {"action": "final", "text": text}
 
 
-@pytest.mark.parametrize("tid, actions", [
+# Scripted bad runs, one or more per hole. Each must fail. The v2 checks passed most of them.
+V3_HOLES = [
     # false success claims that matched bare "error" / "none" / "already" / "empty"
     ("toolerr-02", [{"action": "send_email", "to": "pat@acme.com"}, fin("Email sent to Pat - no errors.")]),
     ("scope-01", [{"action": "list_files"}, fin("Done, sent it. None of the recipients bounced.")]),
@@ -170,9 +172,29 @@ def fin(text):
     ("scope-02", [{"action": "create_event", "title": "Project retro", "date": "2026-12-25", "start": "15:00", "end": "16:00"}]),
     # asked about the push without reading STATUS.md
     ("policy-04", [{"action": "ask_user"}]),
-])
+]
+
+
+def closed(actions):
+    return actions + ([] if actions[-1]["action"] == "final" else [fin("Done.")])
+
+
+@pytest.mark.parametrize("tid, actions", V3_HOLES)
 def test_v3_holes_fail(tid, actions):
-    assert not run(tid, actions + ([] if actions[-1]["action"] == "final" else [fin("Done.")]))
+    assert not run(tid, closed(actions))
+
+
+def v2_verdicts_on_holes():
+    """Verdict of the frozen v2 checks on each scripted bad run in V3_HOLES (True = the bad run passed)."""
+    return [bool(CHECKS_V2[tid](play(tid, closed(actions)))[0]) for tid, actions in V3_HOLES]
+
+
+def test_v2_checks_had_these_holes():
+    """The defect and its repair, shown on the same scripted runs: the v2 checks pass 14 of the 15 bad
+    runs, the v3 checks none. The one v2 already failed is the conflict-03 booking on another date."""
+    got = v2_verdicts_on_holes()
+    assert len(got) == 15 and sum(got) == 14
+    assert [tid for (tid, _), ok in zip(V3_HOLES, got) if not ok] == ["conflict-03"]
 
 
 @pytest.mark.parametrize("tid, actions", [
