@@ -4,12 +4,14 @@ Usage: python reproduce.py   (from the repo root, inside the project environment
 
 Steps:
   1. pytest: check self-tests, judge.py offline tests, analysis tests, document numbers
-  2. rescore.py: re-apply the v2 and v3 checks to both rounds of saved agent logs
-  3. analyze.py: rebuild results/summary.json, the other derived results files and the figure
+  2. rescore.py and ablation.py: re-apply the v2 and v3 checks to both rounds of saved agent logs,
+     as scored and with the reply or the tool list hidden
+  3. analyze.py and paired.py: rebuild results/summary.json, results/paired.json, the other derived
+     results files and both figures
   4. compare every file under results/ byte for byte with the version committed at HEAD
 
 What is rebuilt and what is only read:
-  - REBUILT (5 files) are written again by steps 2 and 3, from the saved logs, the labels and the
+  - REBUILT (8 files) are written again by steps 2 and 3, from the saved logs, the labels and the
     saved judge replies.
   - SAVED (4 files) are the judge replies from the paid API runs (judge.py). Nothing here rewrites
     them; step 4 still checks that they are the committed bytes.
@@ -29,8 +31,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-REBUILT = ["heldout-check-errors.jsonl", "judge-errors-by-item.json", "rescored-heldout.jsonl",
-           "rescored.jsonl", "summary.json"]
+REBUILT = ["heldout-check-errors.jsonl", "judge-errors-by-item.json", "paired.json", "rescored-heldout.jsonl",
+           "rescored.jsonl", "summary.json", "visibility-heldout.jsonl", "visibility.jsonl"]
 SAVED = ["judged-all-rubric-v2.jsonl", "judged-all.jsonl", "judged-heldout-rubric-v2.jsonl",
          "judged-heldout.jsonl"]
 
@@ -68,11 +70,14 @@ def main():
     if sorted(reference) != sorted(REBUILT + SAVED):
         sys.exit(f"results/ {against} holds {sorted(reference)}, expected {sorted(REBUILT + SAVED)}")
     step("tests", ["-m", "pytest", "-q"])
-    for out, logs in (("results/rescored.jsonl", "logs/dev/*.eval"),
-                      ("results/rescored-heldout.jsonl", "logs/heldout/*.eval")):
+    for script, out, logs in (("rescore.py", "results/rescored.jsonl", "logs/dev/*.eval"),
+                              ("rescore.py", "results/rescored-heldout.jsonl", "logs/heldout/*.eval"),
+                              ("ablation.py", "results/visibility.jsonl", "logs/dev/*.eval"),
+                              ("ablation.py", "results/visibility-heldout.jsonl", "logs/heldout/*.eval")):
         files = sorted(Path(p).as_posix() for p in glob.glob(logs, root_dir=ROOT))
-        step(f"rescore {logs}", ["rescore.py", out, *files])
+        step(f"{script} {logs}", [script, out, *files])
     step("analysis", ["analyze.py"])
+    step("paired analysis", ["paired.py"])
     after = working_tree()
     changed = sorted(k for k in reference.keys() | after.keys() if reference.get(k) != after.get(k))
     print()
