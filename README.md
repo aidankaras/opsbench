@@ -47,7 +47,7 @@ The judges first graded against rubrics (v1) that the labels later departed from
 | GPT-6 Luna judge | 305 | 33 | 14 | 30 | 11 | 3 | -6.2 points (-12.7 to -0.7) |
 | Mistral Small judge | 335 | 48 | 56 | 34 | 42 | 14 | +2.4 points (-8.6 to +13.7) |
 
-- No judge graded any run twice with the same rubric. Each saved judge file holds one reply per judge and run, and a partial file removed in November (`results/judged-3.jsonl`) held copies of the same replies, not a second pass. The judges ran at temperature 0, which does not make a hosted model repeatable. So these tables cannot separate the rewrite from run-to-run noise, and "gone" and "new" are upper limits on what the rewrite did.
+- No judge graded any run twice with the same rubric. Each saved judge file holds one reply per judge and run, and a partial file removed in November (`results/judged-3.jsonl`) is not a second pass: the commit that removed it (`a4a294c`) calls it an earlier judge pass, but each of its 504 rows has the same reason text, word for word, as the matching row in `results/judged-all.jsonl`. The judges ran at temperature 0, which does not make a hosted model repeatable. So these tables cannot separate the rewrite from run-to-run noise, and "gone" and "new" are upper limits on what the rewrite did.
 - Intervals resample the 28 tasks 2,000 times. Runs without a readable verdict under either rubric are left out: 24 for Luna and 0 for Mistral in the held-out round, 31 and 1 in development.
 - Luna's held-out drop of 10 disputes is 40% of 25. Its interval includes zero. Disputes fell in 5 tasks and rose in 4.
 - Leaving out any one task, Luna's held-out net change stays between -13 and -4. Mistral's runs from -8 to +11 and changes sign: policy-03 alone adds 11 new disputes, all runs that the check fails and Mistral now passes.
@@ -81,7 +81,7 @@ Mistral with the rewritten rubrics is level with a grader that passes everything
 
 ## How this was made
 - **What the commits show.** The first commit (`b6b5dc6`, 2026-11-13) holds the tasks, the mock tools, the v1 rubrics, the checks, the judge script, the labels, the logs and the first results, and names no co-author. Of the 19 commits authored by Aidan Karas on main, 17 name Claude Opus 5.5 (Anthropic) as co-author. Among them are the commits that added the v2 rubrics (`78e8323`), the v3 checks (`9e749f2`), the frozen copy of the v2 checks (`31a20c0`) and the interval analysis (`93adb3b`).
-- **December 2026.** The one-command reproduction, the worked cases, the visibility ablation, the paired comparison, the bounds, the labeling tool and this page were written by Claude Opus 5.5 and Claude Fable 5.2 as coding agents. A review by a model from another vendor proposed the ablation and the paired design.
+- **December 2026.** The one-command reproduction, the worked cases, the visibility ablation, the paired comparison, the bounds, the labeling tool and this page came in 30 commits. 15 name Claude Opus 5.5 as co-author, 9 name Claude Fable 5.2, and 6 name none (`dd78077`, `629d96f`, `5e61f88`, `9792a99`, `3612c89`, `f227c4e`). The commits do not show who wrote those six; the project's working notes say a coding agent did. A review by a model from another vendor proposed the ablation and the paired design.
 - **Not recorded, and asked of the author:** who wrote the first versions of the tasks, checks and rubrics and with what help; who made the 31 hand labels; who applied the 130 rule labels (some rule reasons read "Aidan rule #6" or "matches Aidan's label on #13"); who did the 20 spot checks.
 - No label was made in December. `label.py` only records what a person types.
 
@@ -152,7 +152,7 @@ Two rounds: in the development round the original checks scored the runs, and th
 - `labels/` hand labels, rule labels with the rule used for each, and spot-check results.
 - `logs/` the raw Inspect logs for both rounds (4 models x 28 tasks x 3 epochs each).
 - `results/` the saved judge replies (`judged-*.jsonl`) and everything derived from logs, labels and those replies. `results/summary.json` holds every accuracy on labeled disputes with its interval; `results/paired.json` holds everything in sections 1 to 3 above. One count is only printed: the cut final replies (by `label_batches.py --compact`).
-- `test_checks.py` (checks pass scripted good runs and fail bad, do-nothing and talk-only ones; known gaps as expected failures), `test_judge.py` (judge.py offline), `test_analyze.py` and `test_paired.py` (the statistics on hand-made cases, the blind labeling view), `test_docs.py` (headline numbers in this README and REPORT.md match `summary.json`), `test_show_run.py`.
+- `test_checks.py` (checks pass scripted good runs and fail bad, do-nothing and talk-only ones; known gaps as expected failures), `test_judge.py` (judge.py offline), `test_analyze.py` and `test_paired.py` (the statistics on hand-made cases, the blind labeling view), `test_docs.py` (the numbers in this README and REPORT.md match `results/paired.json` and `results/summary.json`, and authorship is not claimed), `test_show_run.py`.
 
 ## Run it
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer (uv fetches one if none is installed). Run from the repo root; nothing calls an API.

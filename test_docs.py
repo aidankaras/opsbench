@@ -1,4 +1,5 @@
-"""The headline numbers in README.md and REPORT.md must match results/summary.json.
+"""The numbers in README.md, REPORT.md and RELEASE_NOTES.md must match results/paired.json and
+results/summary.json, and no document may state who wrote or labeled what beyond what is recorded.
 
 Percent intervals are the stored 3-decimal bounds times 100, rounded half up (0.965 -> 97)."""
 import json
@@ -283,9 +284,11 @@ def test_authorship_is_not_claimed():
     """Who wrote the first versions and who made the labels is not recorded; no document may state it as fact."""
     for text in (README, REPORT, NOTES):
         for claim in ("One person wrote", "one person wrote", "written by one person", "One human labeler", "one human labeler",
-                      "that person's hand labels"):
+                      "that person's hand labels", "written by the author", "the person who repaired the checks",
+                      "The reviewer hand-labeled", "A human reviewer checked", "were written by Claude Opus 5.5 and Claude Fable 5.2"):
             assert claim not in text, claim
     assert "Not recorded, and asked of the author" in README
+    assert "6 name none" in README and REPORT.count("is not recorded") >= 4
 
 
 def test_spotcheck_bound():

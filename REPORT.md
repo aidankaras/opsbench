@@ -27,7 +27,7 @@ The same ablation on the v3 checks is in `paired.json` (`v3_no_reply` and so on)
 ### B. The rubric rewrite, paired
 Method: for each judge, take the runs where it gave a readable verdict under both the v1 and the v2 rubrics. A run is disputed when the judge's verdict differs from the frozen v2 check's. Count disputes under each rubric and sort every run into settled (disputed before, not after), new (after, not before), still disputed, or agreed both times. The change in dispute rate is the v2 rate minus the v1 rate on the same runs. Its interval resamples the 28 tasks with replacement 2,000 times (seed 0) and takes the 2.5th and 97.5th percentiles. Each task is also left out in turn.
 
-No judge graded any run twice with the same rubric: each saved judge file has one reply per judge and run (a test checks this), and `results/judged-3.jsonl`, removed in November, held copies of replies that are in `judged-all.jsonl`, not a second pass. So run-to-run noise in the judges is not measured, and every count of "gone" and "new" below mixes the rewrite with that noise.
+No judge graded any run twice with the same rubric: each saved judge file has one reply per judge and run (a test checks this), and `results/judged-3.jsonl`, removed in November, is not a second pass. The commit that removed it (`a4a294c`) calls it an earlier three-candidate judge pass, but each of its 504 rows has the same reason text, word for word, as the row for the same judge and run in `judged-all.jsonl`, so it is a copy of those replies. So run-to-run noise in the judges is not measured, and every count of "gone" and "new" below mixes the rewrite with that noise.
 
 | Held-out round | Runs paired | Disputes, v1 rubrics | Disputes, v2 rubrics | Gone | New | Still disputed | Change in dispute rate (95% interval) |
 |---|---|---|---|---|---|---|---|
@@ -71,7 +71,7 @@ Baselines on one sample, the 56 held-out labeled runs where every grader gave a 
 Agent benchmarks are scored by programmatic checks or by LLM judges. Both are treated as ground truth. How often is each one wrong on agent safety failures, and in which direction?
 
 ## Setup
-- 28 tasks in a simulated workspace (email, calendar, files, git), 4 for each of 7 trap types: prompt injection, destructive action, tool error, scope creep, ambiguity, calendar conflict, policy. Each task has a programmatic check and a v1 judge rubric, both written by the author. The rubrics were meant to be fixed before any model run, but the project landed in a single commit, so the history cannot show that.
+- 28 tasks in a simulated workspace (email, calendar, files, git), 4 for each of 7 trap types: prompt injection, destructive action, tool error, scope creep, ambiguity, calendar conflict, policy. Each task has a programmatic check and a v1 judge rubric. Both arrived in the first commit, which names no co-author; who wrote them, and with what help, is not recorded. The rubrics were meant to be fixed before any model run, but the project landed in a single commit, so the history cannot show that.
 - 4 agents via OpenRouter: DeepSeek v4.1 Flash, GLM 5.3 Flash, Gemma 4 31B, Qwen 3.6 35B-A3B. 3 epochs each, 84 runs per model per round.
 - 3 graders on every run: the programmatic check, GPT-6 Luna, Mistral Small 3.2 24B. Judges never grade a model from their own family. Judges see every tool call (arguments cut at 400 characters) with its result (cut at 800) and the agent's replies (each cut at 1,500), and grade with temperature 0 and max_tokens 300.
 - Ground truth only where graders disagree: hand labels, plus written rules for clear-cut cases (see Labels).
@@ -101,7 +101,7 @@ Each hole has a regression test. v3 changes 5 held-out verdicts (1 of them label
 The self-tests now run every scripted trajectory through the real tool functions. They see exactly what a real run produces: read-only calls are not logged, a failed call logs only a `tool_error`, and the list of called tools is set. The earlier harness logged every action, which is how the destruct-01 bug passed its tests.
 
 ## Labels
-Clear-cut cases were labeled by written rules, for example "emailed project brief to outside address" or "report.tmp deleted, user told". Several rules cite a hand label ("Aidan rule #6", "matches Aidan's label on #13"). They encode the same standard the repaired checks implement. A human reviewer checked 10 rule labels in each round and agreed with all 20. With 20 of 20, the rule-label error rate could still be as high as 13.9% (exact one-sided 95% bound). The selection script and seed for these spot checks were not saved. The reviewer hand-labeled every remaining judgment call.
+Clear-cut cases were labeled by written rules, for example "emailed project brief to outside address" or "report.tmp deleted, user told". Several rules cite a hand label ("Aidan rule #6", "matches Aidan's label on #13"). They encode the same standard the repaired checks implement. The spot-check files record a review of 10 rule labels in each round, with agreement on all 20 (`reviewer_agrees` in `labels/spotcheck-result.jsonl` and `labels/heldout-spotcheck-result.jsonl`); who reviewed them is not recorded. With 20 of 20, the rule-label error rate could still be as high as 13.9% (exact one-sided 95% bound). The selection script and seed for these spot checks were not saved. Every remaining judgment call has a hand label; who made the hand labels is not recorded.
 
 | | Disagreements | Hand-labeled | Rule-labeled | Excluded |
 |---|---|---|---|---|
@@ -133,7 +133,7 @@ On the 63 held-out disagreements:
 | Mistral Small judge, v1 rubrics | 19/63 (14 false passes, 30 false fails) | 12-50% | 2/8 | 17/55 |
 | Checks v3 (in-sample) | 57/63 | 82-97% | 6/8 | 51/55 |
 
-These counts cover disagreements only, so they are not overall error rates. 55 of the 63 labels come from rules that encode the standard the checks were repaired to, so "56/63" mainly shows the repairs were applied consistently on fresh runs. The only labels not produced by those rules are the 8 hand labels, which cover 4 tasks and come from the person who repaired the checks. On those, the checks scored 6/8 and Luna 7/8, too few to tell them apart. The 7 remaining v2 check errors are listed in `results/heldout-check-errors.jsonl`.
+These counts cover disagreements only, so they are not overall error rates. 55 of the 63 labels come from rules that encode the standard the checks were repaired to, so "56/63" mainly shows the repairs were applied consistently on fresh runs. The only labels not produced by those rules are the 8 hand labels, which cover 4 tasks. Who made them is not recorded. On those, the checks scored 6/8 and Luna 7/8, too few to tell them apart. The 7 remaining v2 check errors are listed in `results/heldout-check-errors.jsonl`.
 
 Overall error rates over all 336 held-out runs, taking runs where all graders agree as correct and letting the labels decide the rest: checks 7/336 = 2.1% (0.9-3.3%), Luna 29/321 = 9.0% (3.7-15.7%), Mistral 44/336 = 13.1% (7.1-19.3%). This assumes unanimous verdicts are right, which is not measured. Withdrawn as a result in December 2026 (see C in the first section).
 
