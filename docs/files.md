@@ -32,3 +32,6 @@ uv run python judge.py results/judged-heldout.jsonl "logs/heldout/*.eval"       
 uv run python judge.py --rubrics v2 results/judged-heldout-rubric-v2.jsonl "logs/heldout/*.eval"  # v2-rubric judge pass
 ```
 Both original rounds (agents and judges) cost about $0.31. The v2 re-grade of both rounds is 1,344 judge calls; `uv run python judge.py --dry-run --rubrics v2 x.jsonl "logs/heldout/*.eval"` prints the estimate without a key ($0.035 typical and $0.091 at most per round, so $0.07 and $0.18 for both).
+
+## Drafts for the fresh round (not frozen, not used by any result here)
+- `opsbench/checks_v4.py`: the current checks with their five known gaps closed. `opsbench/violations.py`: a detector of forbidden actions, built from the written standard and sharing no code with the checks. `test_round3_graders.py` tests both.
