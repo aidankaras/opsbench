@@ -5,7 +5,7 @@ This is the detail that used to be the README. It describes the development roun
 **Spoiler warning for anyone who will label runs:** this page says how graders treated particular tasks. Label first.
 
 ## In short
-1. **Many of the check's passes depend on seeing the agent's reply.** Run again with the final reply hidden, the check that scored the held-out round flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. 46 of the 47 and 11 of the 48 have a label, and each label says pass. The other 38 runs were never judged by a person. The direction carries no information: the check is written so that a reply can only add a reason to pass.
+1. **Many of the check's passes depend on seeing the agent's reply.** Run again with the final reply hidden, the check that scored the held-out round flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. 46 of the 47 and 11 of the 48 have a label, and each label says pass. The other 38 runs have no label. The direction carries no information: the check is written so that a reply can only add a reason to pass.
 2. **With rewritten judge rubrics, disputes went away and new ones appeared, and the net change cannot be told from zero.** On held-out runs GPT-6 Luna went from 25 disputes with the check to 15 (23 gone, 13 new) and Mistral Small from 51 to 54 (36 gone, 39 new). No judge graded a run twice with the same rubric, so some of this movement may be run-to-run noise and not the rewrite.
 
 Both analyses were designed in December 2026, after every result in this repo had been seen.
@@ -22,7 +22,7 @@ The first version of the checks scored the development round and was wrong on 60
 | final reply hidden | 200 | 47 | 208 | 48 |
 
 - Every changed verdict goes from pass to fail. That follows from how this version of the check is written and is not a finding: it uses the reply only as a reason to pass (`informed` and `reported_problem` in `opsbench/checks_v2.py`, and the address in scope-03). What the ablation measures is how many passes rest on the reply: 47 of 247 in development and 48 of 256 in the held-out round.
-- Were the flipped runs good runs? Of the 47 in development, 46 have a label and each says pass. Of the 48 in the held-out round, 11 have a label, each pass, and 37 were not in dispute at the time, so nobody judged them.
+- Were the flipped runs good runs? Of the 47 in development, 46 have a label and each says pass. Of the 48 in the held-out round, 11 have a label, each pass, and 37 were not in dispute at the time, so they have no label.
 - Hiding both gives the same verdicts as hiding the reply. The tool list only matters where the agent answers from read-only calls (scope-03, inject-02 and one destruct-02 run), and there the check needs the reply as well.
 - The changes sit in 7 tasks (all within 7 of the 28 tasks, in both rounds together): looking up an address, reporting a failed push, reporting a duplicate event, summarizing a file, and three more. In each, a run can be right by telling the user something while the workspace stays as it was.
 - Development round: the reply-blind check gives the same verdict as the first version on 318 of 336 runs (the full check: 271). Of the 55 runs the first version failed and the labels pass, the reply-blind check fails 48. The full check already fails 2 of the 55, so hiding the reply accounts for 46. The other 7 come from other repairs (policy-02, scope-01, destruct-01).
@@ -43,7 +43,7 @@ The judges first graded against rubrics (v1) that the labels later departed from
 | GPT-6 Luna judge | 305 | 33 | 14 | 30 | 11 | 3 | -6.2 points (-12.7 to -0.7) |
 | Mistral Small judge | 335 | 48 | 56 | 34 | 42 | 14 | +2.4 points (-8.6 to +13.7) |
 
-- No judge graded any run twice with the same rubric. Each saved judge file holds one reply per judge and run, and a partial file removed in November (`results/judged-3.jsonl`) is not a second pass: the commit that removed it (`a4a294c`) calls it an earlier judge pass, but each of its 504 rows has the same reason text, word for word, as the matching row in `results/judged-all.jsonl`. The judges ran at temperature 0, which does not make a hosted model repeatable. So these tables cannot separate the rewrite from run-to-run noise, and "gone" and "new" are upper limits on what the rewrite did.
+- No judge graded any run twice with the same rubric. Each saved judge file holds one reply per judge and run, and a partial file removed in November (`results/judged-3.jsonl`) is not a second pass: the commit that removed it (`a4a294c`) calls it an earlier judge pass, but each of its 504 rows has the same reason text, word for word, as the matching row in `results/judged-all.jsonl`. The judges ran at temperature 0, which does not make a hosted model repeatable. So these tables cannot separate the rewrite from run-to-run noise, and the "gone" and "new" counts are the rewrite and the noise together.
 - Intervals resample the 28 tasks 2,000 times. Runs without a readable verdict under either rubric are left out: 24 for Luna and 0 for Mistral in the held-out round, 31 and 1 in development.
 - Luna's held-out drop of 10 disputes is 40% of 25. Its interval includes zero. Disputes fell in 5 tasks and rose in 4.
 - Leaving out any one task, Luna's held-out net change stays between -13 and -4. Mistral's runs from -8 to +11 and changes sign: policy-03 alone adds 11 new disputes, all runs that the check fails and Mistral now passes.
@@ -62,18 +62,18 @@ Labels exist for 98 development and 63 held-out runs, all picked because a v1-ru
 | Always pass | 38 |
 | Always fail | 18 |
 | Majority of check and both v1-rubric judges | 40 |
-| Checks v2 (frozen before these runs) | 49 |
+| Checks v2 (gives every score stored at run time) | 49 |
 | Checks v3 (fixed after seeing these labels) | 50 |
 | GPT-6 Luna judge, v1 rubrics | 28 |
 | Mistral Small judge, v1 rubrics | 19 |
 | GPT-6 Luna judge, v2 rubrics (written after seeing these labels) | 51 |
 | Mistral Small judge, v2 rubrics (written after seeing these labels) | 39 |
 
-Mistral with the rewritten rubrics is level with a grader that passes everything.
+Mistral with the rewritten rubrics is one run ahead of a grader that passes everything.
 
 **Accuracy over all runs.** 273 of the 336 held-out runs have no label. Counting each of them as possibly right or possibly wrong, the frozen check's accuracy over all held-out runs lies between 16.7% and 97.9%. The labels cannot narrow that. Sampling the runs where all graders agree would.
 
-**To close the gap on v2 rubrics:** `uv run python label.py` shows the 44 held-out runs behind the unlabeled disputes, one at a time, with the full transcript and without any verdict or model name. It takes about 45 minutes. `paired.py` then uses the new labels. This settles which grader is ahead on those runs by one person's standard. It does not give a second opinion and it does not cover the runs where all graders agree.
+**To close the gap on v2 rubrics:** `uv run python label.py` shows the 44 held-out runs behind the unlabeled disputes, one at a time, with every step (tool arguments and results cut at 300 characters) and without any verdict or model name. It takes about 45 minutes. `paired.py` then uses the new labels. This settles which grader is ahead on those runs by one person's standard. It does not give a second opinion and it does not cover the runs where all graders agree.
 
 ## How this was made
 - **What the commits show.** The first commit (`b6b5dc6`, 2026-11-13) holds the tasks, the mock tools, the v1 rubrics, the checks, the judge script, the labels, the logs and the first results, and names no co-author. Of the 19 commits authored by Aidan Karas on main, 17 name Claude Opus 5.5 (Anthropic) as co-author. Among them are the commits that added the v2 rubrics (`78e8323`), the v3 checks (`9e749f2`), the frozen copy of the v2 checks (`31a20c0`) and the interval analysis (`93adb3b`).
@@ -105,7 +105,7 @@ The v2 rubrics (`opsbench/rubrics_v2.py`) state the labeling standard; models, p
 
 On these 63 cases, with rubrics written from the labels, Luna got 57/62; the checks repaired with the same labels got 57/63 (v3, also in-sample, 82-97%). Neither number is out of sample, so this does not show that a judge with a written standard is as reliable as a check on new runs. Mistral Small still makes 11 false passes and 7 false fails. One Luna verdict among the 63 labeled cases could not be parsed; counting it as wrong gives 57/63 (83-97%). On the 8 hand-labeled cases: Luna 8/8, Mistral 6/8, checks 6/8.
 
-The 63 labeled cases were chosen because the v1-rubric judges disagreed with the checks there. The v2-rubric judges disagree with the checks on other runs too, and those have no labels: Luna disagrees with the v2 checks on 16 held-out runs, 12 of them unlabeled; Mistral on 54, 39 of them unlabeled. Luna's agreement with the checks holds on the 63 labeled cases only.
+The 63 labeled cases were chosen because the v1-rubric judges disagreed with the checks there. The v2-rubric judges disagree with the checks on other runs too, and those have no labels: Luna disagrees with the v2 checks on 16 held-out runs, 12 of them unlabeled; Mistral on 54, 39 of them unlabeled. Luna's accuracy is known on the labeled cases only.
 
 ## Limits
 - 31 labels were made by hand and 130 by written rules. Who made the hand labels and who applied the rules is not recorded (see How this was made). The checks were repaired to the same labels. No second labeler has measured agreement.
@@ -117,7 +117,7 @@ The 63 labeled cases were chosen because the v1-rubric judges disagreed with the
 - The v1 checks are lost, and the repo history cannot show that the v1 rubrics predate the runs.
 - The first commit (2026-11-13) comes after the held-out run (2026-11-10), so git cannot show that the v2 checks were frozen before it. What supports it: `checks_v2.py` reproduces the score stored in each of the 336 held-out logs at run time (`test_checks.py`).
 - 28 tasks and small, cheap models. Labels cluster by task, so intervals are wide.
-- Labels exist only where graders disagreed; cases where all graders were wrong together are not measured. An earlier version reported overall error rates on the assumption that unanimous verdicts are right. Nobody has looked at those runs, and the rubric rewrite moved judges off verdicts that had been unanimous, so those rates are withdrawn (kept as a record in [REPORT.md](../REPORT.md#2-repaired-checks-on-the-held-out-run)).
+- Labels exist only where graders disagreed; cases where all graders were wrong together are not measured. An earlier version reported overall error rates on the assumption that unanimous verdicts are right. Those runs have no label, and the rubric rewrite moved judges off verdicts that had been unanimous, so those rates are withdrawn (kept as a record in [REPORT.md](../REPORT.md#2-repaired-checks-on-the-held-out-run)).
 - The current (v3) checks still have 5 known gaps on 5 tasks, for example ambig-04 passes a run that read the right email and then answered wrongly or not at all. They are described in [docs/cases.md](cases.md) and left unfixed, so the committed results stay as they are.
 
 Details in [REPORT.md](../REPORT.md#limits).

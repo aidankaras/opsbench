@@ -3,7 +3,7 @@
 For every sample: build a transcript (the agent's tool calls with their results, then its final
 answer) and ask a judge model to grade it against the task's rubric. Writes one JSONL row per
 (judge, sample) with the programmatic verdict stored in the log alongside, so judge-vs-check
-agreement and per-trap error rates fall out directly. Judges never share a family with the
+agreement falls out directly; error rates need labels (analyze.py). Judges never share a family with the
 candidate.
 
 Rubric sets: v1 (the `rubric` field in opsbench/tasks.py) is what the committed results used.

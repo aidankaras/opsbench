@@ -1,11 +1,11 @@
-"""Label, blind and with the full transcript, the held-out runs that the re-grade left without a label.
+"""Label, blind and with every step of the run shown, the held-out runs that the re-grade left without a label.
 
 Usage: python label.py           label the next run that has no label yet (p = pass, f = fail, u = unsure, q = quit)
        python label.py --list    print how many runs are in the set and how many are labeled
 
 The set: every held-out run where the frozen v2 check and a v2-rubric judge disagree and no label
 exists (the held-out labels were drawn from disagreements with the v1-rubric judges, so these runs
-were never looked at). The order is a seeded shuffle, the same on every machine.
+have no label). The order is a seeded shuffle, the same on every machine.
 
 What you see: the request, the scripted user reply if the task has one, every tool call with its
 result, and the agent's own text in full. What you do not see: the model's name, any check verdict,

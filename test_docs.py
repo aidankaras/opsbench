@@ -125,7 +125,7 @@ def test_history_visibility_numbers():
     # first screen and section 1: how many of the flipped runs have a label, and what it says
     assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
     assert (f"{d['changed_labeled_pass']} of the {d['pass_to_fail']} and {h['changed_labeled_pass']} of the {h['pass_to_fail']} have a label, "
-            f"and each label says pass. The other {d['changed_unlabeled'] + h['changed_unlabeled']} runs were never judged") in HISTORY
+            f"and each label says pass. The other {d['changed_unlabeled'] + h['changed_unlabeled']} runs have no label") in HISTORY
     assert (f"Of the {h['pass_to_fail']} in the held-out round, {h['changed_labeled_pass']} have a label, each pass, and "
             f"{h['changed_unlabeled']} were not in dispute") in HISTORY
     assert (f"{d['pass_to_fail']} of {dev['v2_full']['pass']} in development and {h['pass_to_fail']} of {ho['v2_full']['pass']} "
@@ -207,7 +207,7 @@ def test_history_gap_baselines_and_bounds():
     assert f"On the {B['sample']} held-out labeled runs where every grader gave a verdict" in HISTORY
     for row, name in (("Always pass", "always pass"), ("Always fail", "always fail"),
                       ("Majority of check and both v1-rubric judges", "majority of check at run time and both v1-rubric judges"),
-                      ("Checks v2 (frozen before these runs)", "checks v2"), ("Checks v3 (fixed after seeing these labels)", "checks v3"),
+                      ("Checks v2 (gives every score stored at run time)", "checks v2"), ("Checks v3 (fixed after seeing these labels)", "checks v3"),
                       ("GPT-6 Luna judge, v1 rubrics", f"{LUNA}, v1 rubrics"), ("Mistral Small judge, v1 rubrics", f"{MISTRAL}, v1 rubrics"),
                       ("GPT-6 Luna judge, v2 rubrics (written after seeing these labels)", f"{LUNA}, v2 rubrics"),
                       ("Mistral Small judge, v2 rubrics (written after seeing these labels)", f"{MISTRAL}, v2 rubrics")):
@@ -305,7 +305,7 @@ def test_readme_first_finding():
     labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
     assert (f"the same check fails {flips} runs that it otherwise passes: {d['pass_to_fail']} of 336 in the first round and "
             f"{h['pass_to_fail']} of 336 in the second. {labeled} of those {flips} runs have a label, and each label says "
-            f"the run was fine. The other {flips - labeled} were never judged") in README
+            f"the run was fine. The other {flips - labeled} have no label") in README
     assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
 
 
@@ -335,8 +335,13 @@ def test_readme_does_not_name_a_task_or_a_judge():
 @pytest.mark.parametrize("judge, name", [(LUNA, "Luna"), (MISTRAL, "Mistral")])
 def test_rewrite_is_not_credited_with_the_drop_in_errors(judge, name):
     """REPORT, re-graded judges: the drop on the labeled disputes, and why it does not show what the rewrite did."""
-    v1, v2 = (d["n"] - d["right"] for d in (HO[judge], V2[judge]))
-    assert f"from {v1} to {v2} ({name})" in REPORT
+    lab = A.labels(rule="labels/heldout-rule-labels.jsonl", hand="labels/heldout-hand-labels.jsonl")
+    model = {LUNA: "openai/gpt-6-luna", MISTRAL: "mistralai/mistral-small-3.2-24b-instruct"}[judge]
+    v1, v2 = ({A.key(r): r["judge_pass"] for r in A.jl(f"results/judged-heldout{s}.jsonl")
+               if r["judge"] == model and r["judge_pass"] is not None and lab.get(A.key(r)) is not None} for s in ("", "-rubric-v2"))
+    both = v1.keys() & v2.keys()  # the same runs before and after
+    e1, e2 = (sum(v[k] != lab[k][0] for k in both) for v in (v1, v2))
+    assert f"from {e1} to {e2} of {len(both)} ({name})" in REPORT
     e = PJ["held_out"]["rubric_effect"]["checks v2"][judge]
     assert e["introduced_unlabeled"] > e["introduced"] / 2 and f"{e['introduced']} for {name}" in REPORT
     for text in (README, REPORT, HISTORY, NOTES, (ROOT / "docs/cases.md").read_text(encoding="utf-8")):

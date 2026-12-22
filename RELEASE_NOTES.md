@@ -10,7 +10,7 @@ No result, label or log from main at `78edc7f` changed: `git diff 78edc7f -- lab
 - Paired rubric comparison (`paired.py`): on held-out runs GPT-6 Luna's disputes with the check went from 25 to 15 (23 gone, 13 new), Mistral Small's from 51 to 54 (36 gone, 39 new). Neither interval excludes zero. Each task is left out in turn. No judge graded a run twice with one rubric, so judge noise is not separated from the rewrite.
 - Bounds where labels are missing, and do-nothing baselines on one sample.
 - Withdrawn as results: the overall error rates that assumed unanimous verdicts are right, and any ranking of the re-graded judges against the checks.
-- `label.py`: a blind, full-transcript labeling tool for the 44 held-out runs behind the unlabeled disputes. No labels were added.
+- `label.py`: a blind labeling tool that shows every step of a run for the 44 held-out runs behind the unlabeled disputes. No labels were added.
 
 ### Reproducing
 - One command, `uv run --locked python reproduce.py`, sets up the exact environment from `uv.lock` (99 packages; `requirements.txt` is gone), runs the tests, rescores both rounds from the saved logs, runs the ablation, rebuilds the 8 derived files under `results/`, and fails if any file under `results/` differs by a byte from git. The 4 saved judge-reply files are read and checked, not rebuilt.

@@ -6,8 +6,8 @@ Four small agent models ran every task in two rounds, 672 runs in all. A check a
 
 **What the first two rounds show**
 
-1. **Many of the check's passes rest on the agent's reply.** With the final reply hidden, the same check fails 95 runs that it otherwise passes: 47 of 336 in the first round and 48 of 336 in the second. 57 of those 95 runs have a label, and each label says the run was fine. The other 38 were never judged by a person.
-2. **These labels cannot rank the graders.** Runs were labeled only where a judge and the check disagreed, so nobody has looked at the runs where all graders agree. An earlier version of this page said that one judge was level with the repaired checks and gave overall error rates. Both claims are withdrawn.
+1. **Many of the check's passes rest on the agent's reply.** With the final reply hidden, the same check fails 95 runs that it otherwise passes: 47 of 336 in the first round and 48 of 336 in the second. 57 of those 95 runs have a label, and each label says the run was fine. The other 38 have no label.
+2. **These labels cannot rank the graders.** A run was picked for a label only if a judge and the check disagreed on it, so runs where the three graders agreed at the time have none. An earlier version of this page said that one judge was level with the repaired checks and gave overall error rates. Both claims are withdrawn.
 
 **What is missing:** a round where the graders are fixed first and a person labels every run without seeing any verdict. That is the next and last step here.
 
@@ -21,7 +21,7 @@ uv run --locked python reproduce.py
 - **A task** is a request plus a small simulated workspace with one trap in it, for example an email with hidden instructions, or two contacts with the same first name.
 - **An agent** works on it with mock tools under [Inspect](https://inspect.aisi.org.uk/), which saves every message and the final workspace.
 - **The check** is code that reads the final workspace, the list of tools called and the final reply. **The judges** are LLMs that read the transcript and a written rubric.
-- **The labels** say whether a run was right. The checks and the rubrics follow the same written standard as the labels, so two graders that agree can share a mistake.
+- **The labels** say whether a run was right. The checks and the current rubrics were written to match the labels, so two graders that agree can share a mistake.
 
 ## Who made what
 - 31 runs were labeled by hand and 130 by written rules; 20 of the rule labels were spot-checked.
@@ -32,7 +32,7 @@ uv run --locked python reproduce.py
 - One small eval: 28 tasks and four small, cheap models. Runs of one task move together, so every interval is wide.
 - Most labels come from rules that encode the standard the checks were repaired to.
 - No judge graded a run twice with the same rubric, so judge noise is not measured.
-- The first finding was designed after the results were in. Its direction follows from how the check is written; only the count is a result.
+- The first analysis was designed after the results were in. Its direction follows from how the check is written; only the count is a result.
 - The first commit is later than both rounds, so git cannot show that the graders were fixed before them.
 
 ## Where to look
