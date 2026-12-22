@@ -8,8 +8,8 @@ authors = [{ name = "Aidan Karas" }]
 requires-python = ">=3.12"
 # exact pins: CI checks that results/ reproduces byte for byte, so versions must not drift
 dependencies = [
-    "inspect-ai==0.3.291",
-    "openai==3.54.0",
+    "inspect-ai==0.3.298",
+    "openai==3.74.1",
     "python-dotenv==1.2.4",
     "matplotlib==3.11.2",
     "pytest==9.2.0",
