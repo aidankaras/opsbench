@@ -3,3 +3,7 @@
 __pycache__/
 *.pyc
 .scratch/
+# the fresh round: private until the labels are pushed, then added with git add -f
+fresh/logs/
+fresh/queue.json
+fresh/ledger.jsonl

@@ -1,0 +1,348 @@
+{
+ "attempts": [
+  {
+   "judge": "openai/gpt-6-luna",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "openai/gpt-6-luna"
+   ],
+   "routes": [
+    "OpenAI"
+   ],
+   "errors": [],
+   "most_tokens": [
+    966,
+    180
+   ],
+   "usd": 0.0011
+  },
+  {
+   "judge": "mistralai/mistral-small-3.2-24b-instruct",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "mistralai/mistral-small-3.2-24b-instruct"
+   ],
+   "routes": [
+    "DeepInfra"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1082,
+    62
+   ],
+   "usd": 0.0006
+  },
+  {
+   "judge": "anthropic/claude-sonnet-5.6",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "anthropic/claude-sonnet-5.6"
+   ],
+   "routes": [
+    "Anthropic"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1310,
+    246
+   ],
+   "usd": 0.032
+  },
+  {
+   "judge": "meta/muse-ember-1.1",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 6,
+   "accepted": false,
+   "finish": [
+    "length",
+    "stop"
+   ],
+   "versions": [
+    "meta/muse-ember-1.1"
+   ],
+   "routes": [
+    "Meta"
+   ],
+   "errors": [],
+   "most_tokens": [
+    972,
+    1038
+   ],
+   "usd": 0.0037
+  },
+  {
+   "judge": "xiaomi/mimo-v2.6-pro",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "xiaomi/mimo-v2.6-pro"
+   ],
+   "routes": [
+    "Xiaomi"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1074,
+    688
+   ],
+   "usd": 0.0042
+  },
+  {
+   "judge": "subquadratic/subq-savant-1.5",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "subquadratic/subq-savant-1.5"
+   ],
+   "routes": [
+    "Subquadratic"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1090,
+    976
+   ],
+   "usd": 0.0009
+  },
+  {
+   "judge": "tencent/hy4",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 7,
+   "accepted": false,
+   "finish": [
+    "length",
+    "stop"
+   ],
+   "versions": [
+    "tencent/hy4"
+   ],
+   "routes": [
+    "Tencent"
+   ],
+   "errors": [],
+   "most_tokens": [
+    992,
+    1000
+   ],
+   "usd": 0.0117
+  },
+  {
+   "judge": "upstage/solar-mini-4-5",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "upstage/solar-mini-4-5"
+   ],
+   "routes": [
+    "Upstage"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1141,
+    151
+   ],
+   "usd": 0.0003
+  },
+  {
+   "judge": "inclusionai/ling-3.2-flash",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 9,
+   "accepted": true,
+   "finish": [
+    "length",
+    "stop"
+   ],
+   "versions": [
+    "inclusionai/ling-3.2-flash"
+   ],
+   "routes": [
+    "DeepInfra"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1136,
+    1000
+   ],
+   "usd": 0.0046
+  },
+  {
+   "judge": "thinkingmachines/inkling-2-small",
+   "tokens": 1000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "thinkingmachines/inkling-2-small"
+   ],
+   "routes": [
+    "PrimeIntellect"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1127,
+    983
+   ],
+   "usd": 0.0035
+  },
+  {
+   "judge": "meta/muse-ember-1.1",
+   "tokens": 3000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "meta/muse-ember-1.1"
+   ],
+   "routes": [
+    "Meta"
+   ],
+   "errors": [],
+   "most_tokens": [
+    972,
+    1904
+   ],
+   "usd": 0.0043
+  },
+  {
+   "judge": "subquadratic/subq-savant-1.5",
+   "tokens": 3000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "subquadratic/subq-savant-1.5"
+   ],
+   "routes": [
+    "Subquadratic"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1090,
+    305
+   ],
+   "usd": 0.0004
+  },
+  {
+   "judge": "tencent/hy4",
+   "tokens": 3000,
+   "calls": 10,
+   "with_a_verdict": 9,
+   "accepted": true,
+   "finish": [
+    "length",
+    "stop"
+   ],
+   "versions": [
+    "tencent/hy4"
+   ],
+   "routes": [
+    "Tencent"
+   ],
+   "errors": [],
+   "most_tokens": [
+    992,
+    3000
+   ],
+   "usd": 0.0148
+  },
+  {
+   "judge": "inclusionai/ling-3.2-flash",
+   "tokens": 3000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "inclusionai/ling-3.2-flash"
+   ],
+   "routes": [
+    "DeepInfra"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1136,
+    2502
+   ],
+   "usd": 0.0061
+  },
+  {
+   "judge": "thinkingmachines/inkling-2-small",
+   "tokens": 3000,
+   "calls": 10,
+   "with_a_verdict": 10,
+   "accepted": true,
+   "finish": [
+    "stop"
+   ],
+   "versions": [
+    "thinkingmachines/inkling-2-small"
+   ],
+   "routes": [
+    "PrimeIntellect"
+   ],
+   "errors": [],
+   "most_tokens": [
+    1127,
+    1555
+   ],
+   "usd": 0.0029
+  }
+ ],
+ "panel": {
+  "openai/gpt-6-luna": 1000,
+  "mistralai/mistral-small-3.2-24b-instruct": 1000,
+  "anthropic/claude-sonnet-5.6": 1000,
+  "meta/muse-ember-1.1": 3000,
+  "subquadratic/subq-savant-1.5": 3000,
+  "tencent/hy4": 3000,
+  "inclusionai/ling-3.2-flash": 3000,
+  "thinkingmachines/inkling-2-small": 3000
+ }
+}

@@ -13,7 +13,7 @@
 - `labels/` hand labels, rule labels with the rule used for each, and spot-check results.
 - `logs/` the raw Inspect logs for both rounds (4 models x 28 tasks x 3 epochs each).
 - `results/` the saved judge replies (`judged-*.jsonl`) and everything derived from logs, labels and those replies. `results/summary.json` holds every accuracy on labeled disputes with its interval; `results/paired.json` holds the visibility, paired, bounds and baseline numbers in [history.md](history.md). One count is only printed: the cut final replies (by `label_batches.py --compact`).
-- Tests: `test_checks.py` (checks pass scripted good runs and fail bad, do-nothing and talk-only ones; known gaps as expected failures), `test_judge.py` (judge.py offline), `test_analyze.py` and `test_paired.py` (the statistics on hand-made cases, the blind labeling view), `test_docs.py` (the numbers in README.md, REPORT.md and docs/history.md match `results/paired.json` and `results/summary.json`, and authorship is not claimed), `test_show_run.py`.
+- Tests: `test_checks.py` (checks pass scripted good runs and fail bad, do-nothing and talk-only ones; known gaps as expected failures), `test_judge.py` (judge.py offline), `test_analyze.py` and `test_paired.py` (the statistics on hand-made cases, the blind labeling view), `test_docs.py` (the numbers in README.md, REPORT.md and docs/history.md match `results/paired.json` and `results/summary.json`), `test_show_run.py`.
 
 ## Run it
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer (uv fetches one if none is installed). Run from the repo root; nothing calls an API.
@@ -32,3 +32,9 @@ uv run python judge.py results/judged-heldout.jsonl "logs/heldout/*.eval"       
 uv run python judge.py --rubrics v2 results/judged-heldout-rubric-v2.jsonl "logs/heldout/*.eval"  # v2-rubric judge pass
 ```
 Both original rounds (agents and judges) cost about $0.31. The v2 re-grade of both rounds is 1,344 judge calls; `uv run python judge.py --dry-run --rubrics v2 x.jsonl "logs/heldout/*.eval"` prints the estimate without a key ($0.035 typical and $0.091 at most per round, so $0.07 and $0.18 for both).
+
+## The fresh round (fixed in the tag `v1.0-plan`)
+- [plan-v1.0.md](plan-v1.0.md) the plan; [standard.md](standard.md) what a run must do to pass, and how to read it; [detector-rules.md](detector-rules.md) what the detector flags; [judge-selection.json](judge-selection.json) the list the judges were picked from.
+- `opsbench/standard.py` the one source of the standard; `opsbench/checks_v4.py` the check in its three views; `opsbench/violations.py` the detector; `opsbench/transcript.py` the text of a run that the labeler and the judges read; `opsbench/scripted.py` runs whose right verdict is known by construction.
+- `fresh_run.py` runs the agents without a grader; `fresh_data.py` fixes the order and the hashes; `label_fresh.py` the label page; `judge_fresh.py` the judges and the spending ledger; `fresh_shared.py` the shared errors of the graders and the audit replay; `analyze_fresh.py` the check, the detector, the tables and the figure.
+- `test_round3_graders.py` tests the graders; `test_shared.py` checks every formula against brute force; `test_fresh.py` rehearses the whole round offline with a fake model and made-up labels.

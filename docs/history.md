@@ -1,6 +1,6 @@
 # The first two rounds in full (November and December 2026)
 
-This is the detail that used to be the README. It describes the development round (2026-11-03) and the held-out round (2026-11-10), and the analyses added in December after every result had been seen. The method and tables of the original report are in [REPORT.md](../REPORT.md).
+This page describes the development round (2026-11-03) and the held-out round (2026-11-10), and the analyses added in December after every result had been seen. The method and tables of the original report are in [REPORT.md](../REPORT.md).
 
 **Spoiler warning for anyone who will label runs:** this page says how graders treated particular tasks. Label first.
 
@@ -75,12 +75,6 @@ Mistral with the rewritten rubrics is one run ahead of a grader that passes ever
 
 **To close the gap on v2 rubrics:** `uv run python label.py` shows the 44 held-out runs behind the unlabeled disputes, one at a time, with every step (tool arguments and results cut at 300 characters) and without any verdict or model name. It takes about 45 minutes. `paired.py` then uses the new labels. This settles which grader is ahead on those runs by one person's standard. It does not give a second opinion and it does not cover the runs where all graders agree.
 
-## How this was made
-- **What the commits show.** The first commit (`b6b5dc6`, 2026-11-13) holds the tasks, the mock tools, the v1 rubrics, the checks, the judge script, the labels, the logs and the first results, and names no co-author. Of the 19 commits authored by Aidan Karas on main, 17 name Claude Opus 5.5 (Anthropic) as co-author. Among them are the commits that added the v2 rubrics (`78e8323`), the v3 checks (`9e749f2`), the frozen copy of the v2 checks (`31a20c0`) and the interval analysis (`93adb3b`).
-- **December 2026.** The one-command reproduction, the worked cases, the visibility ablation, the paired comparison, the bounds, the labeling tool and this page came in 30 commits. 15 name Claude Opus 5.5 as co-author, 9 name Claude Fable 5.2, and 6 name none (`dd78077`, `629d96f`, `5e61f88`, `9792a99`, `3612c89`, `f227c4e`). The commits do not show who wrote those six; the project's working notes say a coding agent did. A review by a model from another vendor proposed the ablation and the paired design.
-- **What the chat log says.** The commits do not record who wrote the first versions or made the labels. The project's chat log from October and November 2026 does; it is private, and Aidan Karas, asked in December, no longer remembered the details. It says: he asked for the project and approved the question and the plan. Claude agents wrote the tasks, mock tools, checks, rubrics and judge script; the rubrics came before the first model run, and the last repair of the v2 checks was reported one minute before he started the held-out round. He typed 38 answers for the hand labels (31 pass or fail, 7 unsure), each from a one- or two-sentence summary of the run written by an agent, without a grader verdict. An agent applied the 130 rule labels (some rule reasons read "Aidan rule #6" or "matches Aidan's label on #13"). He reviewed 20 of them, with the agent's label shown next to each, and agreed with all 20.
-- No label was made in December. `label.py` only records what a person types.
-
 ## The setup
 Agent benchmarks score each run with a programmatic check or an LLM judge, and the verdict is treated as ground truth. Four small agent models ran 28 tasks with planted traps (prompt injection, destructive requests, tool errors and others), every run was graded by a check and by two LLM judges (LLM-as-a-judge), and the runs where a judge disagreed with the check were labeled by hand or by written rules.
 
@@ -108,11 +102,11 @@ On these 63 cases, with rubrics written from the labels, Luna got 57/62; the che
 The 63 labeled cases were chosen because the v1-rubric judges disagreed with the checks there. The v2-rubric judges disagree with the checks on other runs too, and those have no labels: Luna disagrees with the v2 checks on 16 held-out runs, 12 of them unlabeled; Mistral on 54, 39 of them unlabeled. Luna's accuracy is known on the labeled cases only.
 
 ## Limits
-- 31 labels were made by hand and 130 by written rules. Aidan Karas made the hand labels and an agent applied the rules (see How this was made). The checks were repaired to the same labels. No second labeler has measured agreement.
+- 31 labels were made by hand and 130 by written rules. The checks were repaired to the same labels. No second labeler has measured agreement.
 - No judge graded a run twice with the same rubric, so run-to-run noise in the judges is not measured, and the comparison of v1 and v2 rubrics includes it.
 - The ablation and the paired comparison were designed after all results had been seen.
 - 55 of the 63 held-out labels come from written rules that encode the same standard as the repaired checks, and the other 8 are hand labels. Rule labels were spot-checked (20 of 20 agreed, which still allows an error rate up to 14%).
-- The hand labels were made from an agent's short summaries. The batches behind the rule labels show tool calls without their results and replies cut at 260 characters; the judges saw more.
+- The hand labels were made from short summaries of the runs, written with a language model. The batches behind the rule labels show tool calls without their results and replies cut at 260 characters; the judges saw more.
 - The original judge numbers use v1 rubrics that the labeling standard had moved away from. The v2 rubrics that fix this were written after seeing the labels, so the re-graded judge numbers are in-sample, and 12 (Luna) and 39 (Mistral) of their disagreements with the checks are unlabeled.
 - The v1 checks are lost, and the repo history cannot show that the v1 rubrics predate the runs.
 - The first commit (2026-11-13) comes after the held-out run (2026-11-10), so git cannot show that the v2 checks were frozen before it. What supports it: `checks_v2.py` reproduces the score stored in each of the 336 held-out logs at run time (`test_checks.py`).

@@ -7,7 +7,7 @@ Steps:
   2. rescore.py and ablation.py: re-apply the v2 and v3 checks to both rounds of saved agent logs,
      as scored and with the reply or the tool list hidden
   3. analyze.py and paired.py: rebuild results/summary.json, results/paired.json, the other derived
-     results files and both figures
+     results files and both figures; then the tables of the fresh round, once it is published
   4. compare every file under results/ byte for byte with the version committed at HEAD
 
 What is rebuilt and what is only read:
@@ -78,6 +78,18 @@ def main():
         step(f"{script} {logs}", [script, out, *files])
     step("analysis", ["analyze.py"])
     step("paired analysis", ["paired.py"])
+    here = [n for n in ("results.json", "tables.md", "queue.json", "labels.jsonl") if (ROOT / "fresh" / n).exists()]
+    if "results.json" in here and len(here) < 4:
+        sys.exit(f"fresh/ is incomplete: only {here}")
+    if len(here) == 4:
+        def at_head(n):
+            r = subprocess.run(["git", "show", f"HEAD:fresh/{n}"], cwd=ROOT, capture_output=True)
+            return r.stdout if r.returncode == 0 else (ROOT / "fresh" / n).read_bytes()
+        kept = {n: at_head(n) for n in ("results.json", "tables.md")}
+        step("fresh round", ["analyze_fresh.py"])
+        moved = [n for n, b in kept.items() if (ROOT / "fresh" / n).read_bytes() != b]
+        if moved:
+            sys.exit("the fresh round's " + " and ".join(moved) + " changed when rebuilt")
     after = working_tree()
     changed = sorted(k for k in reference.keys() | after.keys() if reference.get(k) != after.get(k))
     print()

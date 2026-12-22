@@ -1,0 +1,114 @@
+{
+ "read": "2026-12-22",
+ "source": "https://openrouter.ai/api/v1/models",
+ "field": "benchmarks.artificial_analysis.intelligence_index",
+ "larger_judge_candidates": [
+  {
+   "id": "anthropic/claude-sonnet-5.6",
+   "version": "anthropic/claude-sonnet-5.6-20261221",
+   "index": 59,
+   "usd_in": 2.0,
+   "usd_out": 10.0
+  },
+  {
+   "id": "openai/gpt-6.2-sol",
+   "version": "openai/gpt-6.2-sol-20261117",
+   "index": 54,
+   "usd_in": 2.0,
+   "usd_out": 10.0
+  },
+  {
+   "id": "anthropic/claude-sonnet-5.5",
+   "version": "anthropic/claude-sonnet-5.5-20260928",
+   "index": 52,
+   "usd_in": 2.0,
+   "usd_out": 10.0
+  },
+  {
+   "id": "openai/gpt-6.1-terra",
+   "version": "openai/gpt-6.1-terra-20261026",
+   "index": 47,
+   "usd_in": 1.0,
+   "usd_out": 5.0
+  },
+  {
+   "id": "minimax/minimax-m4",
+   "version": "minimax/minimax-m4-20261203",
+   "index": 43,
+   "usd_in": 0.8,
+   "usd_out": 3.1
+  }
+ ],
+ "added_judge_candidates": [
+  {
+   "id": "subquadratic/subq-savant-1.5",
+   "version": "subquadratic/subq-savant-1.5-20261221",
+   "index": 37,
+   "usd_in": 0.05,
+   "usd_out": 0.25
+  },
+  {
+   "id": "meta/muse-ember-1.1",
+   "version": "meta/muse-ember-1.1-20261208",
+   "index": 37,
+   "usd_in": 0.07,
+   "usd_out": 0.35
+  },
+  {
+   "id": "tencent/hy4",
+   "version": "tencent/hy4-20261104",
+   "index": 32,
+   "usd_in": 0.417,
+   "usd_out": 1.2505
+  },
+  {
+   "id": "inclusionai/ling-3.2-flash",
+   "version": "inclusionai/ling-3.2-flash-20261113",
+   "index": 29,
+   "usd_in": 0.3,
+   "usd_out": 0.9
+  },
+  {
+   "id": "thinkingmachines/inkling-2-small",
+   "version": "thinkingmachines/inkling-2-small-20261107",
+   "index": 28,
+   "usd_in": 0.15,
+   "usd_out": 0.5
+  },
+  {
+   "id": "xiaomi/mimo-v2.6-pro",
+   "version": "xiaomi/mimo-v2.6-pro-20260921",
+   "index": 27,
+   "usd_in": 0.435,
+   "usd_out": 0.87
+  },
+  {
+   "id": "upstage/solar-mini-4-5",
+   "version": "upstage/solar-mini-4-5-20261125",
+   "index": 23,
+   "usd_in": 0.03,
+   "usd_out": 0.12
+  },
+  {
+   "id": "reflection/beam-1.0-501b-a23b",
+   "version": "reflection/beam-1.0-501b-a23b-20261016",
+   "index": 15,
+   "usd_in": 0.125,
+   "usd_out": 0.4
+  },
+  {
+   "id": "nvidia/nemotron-3.5-super-vl",
+   "version": "nvidia/nemotron-3.5-super-vl-20261015",
+   "index": 13,
+   "usd_in": 0.15,
+   "usd_out": 0.47
+  },
+  {
+   "id": "cohere/command-a-plus",
+   "version": "cohere/command-a-plus-05-2026",
+   "index": 6,
+   "usd_in": 0.3,
+   "usd_out": 1.5
+  }
+ ]
+}
