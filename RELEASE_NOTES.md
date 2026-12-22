@@ -5,7 +5,7 @@
 No result, label or log from main at `78edc7f` changed: `git diff 78edc7f -- labels logs results/summary.json results/rescored.jsonl results/rescored-heldout.jsonl` is empty. Three results files are new. `uv run --locked python reproduce.py` rebuilds the derived results byte for byte.
 
 ### What the study now says
-- The README is short and says what the two rounds show and what they cannot show. The detail moved to `docs/history.md` and `docs/files.md`. It has two analyses that do not lean on missing labels, both designed in December 2026, after all results had been seen, and it says what the commits show about who wrote what, and what is not recorded.
+- The README is short and says what the two rounds show and what they cannot show. The detail moved to `docs/history.md` and `docs/files.md`. It has two analyses that do not lean on missing labels, both designed in December 2026, after all results had been seen, and it says who made what, from the commits and the project's chat log.
 - Visibility ablation (`ablation.py`): with the final reply hidden, the frozen v2 check flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. The direction is fixed by the code; the count is the result. 57 of the 95 flipped runs have a label, each pass.
 - Paired rubric comparison (`paired.py`): on held-out runs GPT-6 Luna's disputes with the check went from 25 to 15 (23 gone, 13 new), Mistral Small's from 51 to 54 (36 gone, 39 new). Neither interval excludes zero. Each task is left out in turn. No judge graded a run twice with one rubric, so judge noise is not separated from the rewrite.
 - Bounds where labels are missing, and do-nothing baselines on one sample.

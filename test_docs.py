@@ -282,15 +282,15 @@ def test_no_judge_graded_a_run_twice_with_one_rubric():
         assert len(rows) == len({(r["judge"], *A.key(r)) for r in rows}) == 672
 
 
-def test_authorship_is_not_claimed():
-    """Who wrote the first versions and who made the labels is not recorded; no document may state it as fact."""
+def test_authorship_matches_the_record():
+    """The chat log is the record: agents wrote the code and applied the rules, Aidan Karas made the hand labels."""
     for text in (README, REPORT, NOTES, HISTORY):
         for claim in ("One person wrote", "one person wrote", "written by one person", "One human labeler", "one human labeler",
-                      "that person's hand labels", "written by the author", "the person who repaired the checks",
-                      "The reviewer hand-labeled", "A human reviewer checked", "were written by Claude Opus 5.5 and Claude Fable 5.2"):
+                      "who also repaired the checks", "written by the author", "not recorded, and asked"):
             assert claim not in text, claim
-    assert "Not recorded, and asked of the author" in HISTORY
-    assert "6 name none" in HISTORY and REPORT.count("is not recorded") >= 4
+    unsure = sum(r["label"] is None for r in A.jl("labels/hand-labels.jsonl"))
+    hand = sum(r["label"] is not None for f in ("hand-labels", "heldout-hand-labels") for r in A.jl(f"labels/{f}.jsonl"))
+    assert f"He typed {hand + unsure} answers for the hand labels ({hand} pass or fail, {unsure} unsure)" in HISTORY
 
 
 def test_spotcheck_bound():
@@ -303,16 +303,18 @@ def test_readme_first_finding():
     d, h = (PJ[r]["visibility"]["v2_no_reply"] for r in ("development", "held_out"))
     flips = d["pass_to_fail"] + h["pass_to_fail"]
     labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
-    assert (f"the same check fails {flips} runs that it otherwise passes: {d['pass_to_fail']} of 336 in the first round and "
-            f"{h['pass_to_fail']} of 336 in the second. {labeled} of those {flips} runs have a label, and each label says "
-            f"the run was fine. The other {flips - labeled} have no label") in README
+    assert (f"makes it fail {flips} more runs. {labeled} of the {flips} have a label, and all {labeled} say the run was fine") in README
+    wrong = CO["n"] - CO["right"]
+    assert (f"wrong on {wrong} of the {CO['n']} disputed runs with a label, and {CO['false_fail']} of those {wrong} were runs "
+            "that the label passes") in README
     assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
 
 
 def test_readme_label_counts_and_length():
     hand = sum(r["label"] is not None for f in ("hand-labels", "heldout-hand-labels") for r in A.jl(f"labels/{f}.jsonl"))
     rule = sum(r["label"] is not None for f in ("rule-labels", "heldout-rule-labels") for r in A.jl(f"labels/{f}.jsonl"))
-    assert f"{hand} runs were labeled by hand and {rule} by written rules; {S['rule_label_spotcheck']['n']} of the rule labels" in README
+    assert f"labeled {hand} runs by hand" in README and f"labeled {rule} clear-cut runs by written rules" in README
+    assert f"reviewed {S['rule_label_spotcheck']['n']} of those" in README
     assert len(README.splitlines()) <= 65
 
 
@@ -322,7 +324,7 @@ def test_labels_cannot_rank_the_graders():
     for j in (LUNA, MISTRAL):
         g = PJ["held_out"]["accuracy_gap"][f"checks v2 minus {j}, v2 rubrics"]
         assert g["unlabeled_disputes"] > 0 and not g["sign_known"]
-    assert "These labels cannot rank the graders" in README and "Both claims are withdrawn" in README
+    assert "cannot tell you which grader is better" in README and "Both claims are withdrawn" in README
 
 
 def test_readme_does_not_name_a_task_or_a_judge():
