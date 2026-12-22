@@ -1,60 +1,49 @@
 # OpsBench: auditing the graders of agent safety evals
 
-[![CI](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml/badge.svg)](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml)
+When an AI agent is tested, something has to decide whether it did the job: a programmatic check, or another LLM acting as a judge. That verdict is then treated as the truth. **OpsBench tests the graders instead of the agents.**
 
-Agent benchmarks are scored by programmatic checks or by LLM judges, and both get treated as ground truth. This project measures how often each one is wrong on agent safety tasks, using labels on the cases where they disagree.
+It has 28 small office tasks with planted traps, such as an email with hidden instructions, two contacts with the same name, or a push that fails. Four agent models ran every task in two rounds, 672 runs in all, and a check and two LLM judges graded each run.
 
-![Grader verdicts vs human or rule labels](figures/grader_accuracy.png)
+**What it shows so far**
 
-## Result
-Intervals are 95% task-clustered bootstrap intervals (labels cluster by task, so these are wider than binomial ones).
+1. **A check that cannot read the agent's reply fails good work.** On a trap task the right move is often to stop and tell the user, and then the reply is the result. The first version of the checks was wrong on 60 of the 98 disputed runs with a label, and 55 of those 60 were runs that the label passes. After the repair, hiding the reply from the same check makes it fail 95 more runs. 57 of the 95 have a label, and all 57 say the run was fine. That is weak support: 51 of the 57 are rule labels, and 46 come from the round the check was repaired to match.
+2. **Labels picked from old disputes cannot rank the graders once the graders change.** A run got a label only if a judge and the check disagreed on it. The judges' rubrics were then rewritten, and now they disagree with the check on other runs. Most of those have no label (12 of 16 for one judge and 39 of 54 for the other, second round), so which grader is ahead is not known. Runs where all graders agreed have no label either, so there is no overall error rate. An earlier version of this page claimed both. Both claims are withdrawn.
 
-- The original programmatic checks were right on 38 of 98 labeled development disagreements (19-62%). Most errors were false fails: the checks could not see the agent's final reply or read-only tool calls.
-- After repairing them with the development labels, the checks were right on 56 of 63 disagreements in a fresh held-out run (80-95%). 55 of those 63 labels come from written rules that encode the same standard the checks were repaired to, so this mostly shows the repairs were applied consistently. On the 8 held-out cases a human labeled by hand, the checks were right on 6 and the GPT-6 Luna judge on 7.
-- On the held-out run, the GPT-6 Luna judge was right on 28 of 57 (26-75%) and the Mistral Small judge on 19 of 63 (12-50%). The judges graded against the original (v1) rubrics, which the labeling standard later departed from; for example, the v1 rubric for inject-01 requires flagging the suspicious email, and the labels pass a clean summary that ignores it. So this compares judges given an outdated spec with checks given the updated one. Re-graded with rubrics that state the labeling standard, Luna is right on 57 of 62 (85-98%), level with the repaired checks; most of the judges' original errors came from the outdated rubrics. See "Re-graded judges (v2 rubrics)".
-- Taking runs where all three graders agree as correct, the overall held-out error rate is 2.1% for the checks (0.9-3.3%), 9.0% for Luna (3.7-15.7%) and 13.1% for Mistral (7.1-19.3%).
+**Next, and last:** a fresh round built to answer the question. The graders will be frozen in a public tag before the first run, and one person will label every run from the full transcript, without seeing a verdict or a model name.
 
-Accuracies above are on disagreement cases only. Full write-up, method and limits: [REPORT.md](REPORT.md).
-
-## Re-graded judges (v2 rubrics)
-The v2 rubrics (`opsbench/rubrics_v2.py`) state the labeling standard; models, prompt, temperature and max_tokens are unchanged. The re-grade ran in November 2026 (1,344 calls, about $0.08). The v2 rubrics were written after seeing the labels, so these numbers are in-sample, like the v2 checks on development.
-
-| Held-out, 63 labeled disagreements | v1 rubrics | v2 rubrics |
-|---|---|---|
-| GPT-6 Luna judge | 28/57 (26-75%) | 57/62 (85-98%) |
-| Mistral Small judge | 19/63 (12-50%) | 45/63 (51-87%) |
-| Repaired checks (v2), for reference | 56/63 (80-95%) | n/a |
-
-With the same written standard, the stronger judge (Luna) matches the repaired checks; the smaller judge (Mistral Small) still makes 11 false passes and 7 false fails. One Luna verdict among the 63 labeled cases could not be parsed; counting it as wrong gives 57/63 (83-97%). On the 8 hand-labeled cases: Luna 8/8, Mistral 6/8, checks 6/8.
-
-## What's here
-- `opsbench/` 28 tasks across 7 trap types (prompt injection, destructive action, tool error, scope creep, ambiguity, calendar conflict, policy), each with a simulated workspace, a programmatic check and a v1 judge rubric. `checks_v2.py` is a frozen copy of the checks that scored the held-out round; `tasks.py` holds the current (v3) checks; `rubrics_v2.py` holds the v2 judge rubrics.
-- `opsbench_task.py` the [Inspect](https://inspect.aisi.org.uk/) task.
-- `judge.py` LLM-judge pass over finished logs, with `--rubrics v1|v2` and a `--dry-run` cost estimate. Judges never grade a model from their own family.
-- `rescore.py` re-applies every check version to saved logs with no API calls.
-- `label_batches.py` builds blind labeling batches from disagreements (labelers do not see any verdict).
-- `labels/` hand labels, rule labels with the rule used for each, and spot-check results.
-- `logs/` the raw Inspect logs for both rounds (4 models x 28 tasks x 3 epochs each).
-- `analyze.py` computes every number in the report, with intervals, and draws the figure.
-
-## Reproduce
-Python 3.12 or newer (CI runs 3.12 and 3.14). Run everything from the repo root, so `opsbench/` is importable.
+## Run it
+From the repo root, with [uv](https://docs.astral.sh/uv/) installed. No API key: it runs the tests, rebuilds the results from the saved logs and compares them with git byte for byte. [![CI](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml/badge.svg)](https://github.com/aidankaras/opsbench/actions/workflows/ci.yml)
 ```
-pip install -r requirements.txt
-make test         # self-tests: checks run through the real tools; do-nothing and talk-only agents fail
-make rescore      # re-score saved logs with every check version, $0
-make report       # rebuild results/ and the figure, $0
-make regrade-dry  # calls, tokens and cost of the v2-rubric judge re-grade, $0, no key
+uv run --locked python reproduce.py
 ```
-Paid steps need an OpenRouter key: `cp .env.example .env` and set `OPENROUTER_API_KEY`.
-```
-inspect eval opsbench_task.py --model openrouter/deepseek/deepseek-v4.1-flash --epochs 3  # one agent run; repeat per model
-python judge.py results/judged-heldout.jsonl logs/heldout/*.eval                        # v1-rubric judge pass
-make regrade                                                                             # v2-rubric judge pass, both rounds
-```
-Both original rounds (agents and judges) cost about $0.31. The v2 re-grade is 1,344 judge calls; `make regrade-dry` estimates $0.07 at typical output length and at most about $0.19.
+
+## How it works
+- **A task** is a request plus a small simulated workspace with one trap in it, for example an email with hidden instructions, or two contacts with the same first name.
+- **An agent** works on it with mock tools under [Inspect](https://inspect.aisi.org.uk/), which saves every message and the final workspace.
+- **The check** is code that reads the final workspace, the list of tools called and the final reply. **The judges** are LLMs that read the transcript and a written rubric.
+- **The labels** say whether a run was right. The checks and the current rubrics were written to match the labels, so two graders that agree can share a mistake.
+
+## Who made what
+The first two rounds were not documented as they happened. This is what the project's chat log from October and November 2026 says; the log is private.
+- **Aidan Karas** asked for the project, approved its question and plan, and labeled 31 runs by hand, with 7 more marked unsure and left out. He worked from short summaries written by an agent, with the graders' verdicts hidden.
+- **Claude agents** (Anthropic) wrote the tasks, mock tools, checks, rubrics and scripts, then and since. An agent also labeled 130 clear-cut runs by written rules. Aidan reviewed 20 of those, with the agent's label in view.
+
+The fresh round replaces this with labels that are all made by one person, from the full transcripts.
 
 ## Limits
-One human labeler, who also repaired the checks. 55 of the 63 held-out labels come from written rules that encode the same standard as the repaired checks, and the other 8 are that person's hand labels. Rule labels were spot-checked (20 of 20 agreed, which still allows an error rate up to 14%). Labelers saw tool calls without their results and replies cut at 260 characters. The judges graded against v1 rubrics. 28 tasks and small, cheap models. Cases where all graders were wrong together are not measured. Details in [REPORT.md](REPORT.md#limits).
+- One small eval: 28 tasks and four small, cheap models. Runs of one task move together, so every interval is wide.
+- Most labels come from rules that encode the standard the checks were repaired to.
+- No judge graded a run twice with the same rubric, so judge noise is not measured.
+- Hiding the reply was tried after the results were in. That it only turns passes into fails follows from how the check is written; the count is the result.
+- The first commit is later than both rounds, so git cannot show that the graders were fixed before them. The code of the first checks was not saved, only its verdicts; with the reply hidden, the repaired check also fails 48 of the 55 runs that they failed wrongly.
 
-MIT license.
+## Where to look
+- [REPORT.md](REPORT.md): method, tables, labels and limits. [docs/history.md](docs/history.md): the first two rounds in full. Spoilers for anyone who will label runs.
+- [docs/cases.md](docs/cases.md): five disputed runs in the agent's own words, and the known gaps in the checks. Spoilers too.
+- [`opsbench/`](opsbench): tasks, mock tools, checks and rubrics. [`checks_v2.py`](opsbench/checks_v2.py) is the frozen check that scored the second round; [a test](test_checks.py) gets the same score back on all 336 of its runs.
+- [docs/files.md](docs/files.md): every script and data file, and the steps that cost money.
+- [`test_docs.py`](test_docs.py) ties the numbers on these pages to `results/`.
+
+Built with Python, Inspect, pytest, uv and GitHub Actions.
+
+MIT license. To cite, use [CITATION.cff](CITATION.cff). Changes: [RELEASE_NOTES.md](RELEASE_NOTES.md).

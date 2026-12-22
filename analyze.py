@@ -3,7 +3,7 @@
 Usage: python analyze.py   ->  results/summary.json, results/heldout-check-errors.jsonl,
                                results/judge-errors-by-item.json, figures/grader_accuracy.png
 Accuracy is measured only on runs where the graders disagreed and a label exists. Labels come from
-two sources, reported apart: hand labels (one human) and rule labels (written rules applied to
+two sources, reported apart: hand labels and rule labels (written rules applied to
 clear-cut cases). Every rate gets a Wilson 95% interval and a task-clustered bootstrap 95% interval
 (tasks resampled with replacement, fixed seed, so the output is identical on every run).
 """
@@ -73,6 +73,12 @@ def rate(items):
     """items [(task, ok)] -> k, n, rate and both intervals."""
     k, n = sum(ok for _, ok in items), len(items)
     return {"k": k, "n": n, "rate": round(k / n, 3) if n else None, "wilson95": wilson(k, n), "task_boot95": boot(items)}
+
+
+def zero_failure_upper95(n):
+    """Exact one-sided 95% upper bound on an error rate after 0 errors in n checks: the largest p
+    with (1 - p)^n >= 0.05."""
+    return 1 - 0.05 ** (1 / n)
 
 
 def score(pred, lab, source=None):
@@ -151,6 +157,17 @@ def implied_error_rates(check, judged, lab):
     return out
 
 
+def unlabeled_disagreements(rows, check, lab):
+    """{judge: (runs where the judge and the checks disagree, how many of those have no label)}.
+    Labels were drawn from disagreements with the v1-rubric judges, so a re-graded judge can
+    disagree with the checks on runs nobody labeled; its accuracy does not cover those."""
+    out = {}
+    for j, p in judge_rows(rows).items():
+        dis = [k for k, v in p.items() if v is not None and v != check[k]]
+        out[JUDGES[j]] = (len(dis), sum(k not in lab for k in dis))
+    return out
+
+
 def judge_errors_by_item(rows, lab):
     """Held-out judge errors grouped by task, direction and the v1 rubric items the judge failed."""
     out = Counter()
@@ -163,8 +180,82 @@ def judge_errors_by_item(rows, lab):
             for (j, t, e, i), c in sorted(out.items(), key=lambda kv: (kv[0][0], -kv[1], kv[0][1:]))]
 
 
+RIGHT, FALSE_PASS, FALSE_FAIL, INK = "#1d63b0", "#b8432f", "#e0a458", "#1a1a1a"
+
+
+def draw_figure(dev, ho, regraded):
+    """figures/grader_accuracy.png: per grader, the share of labeled disputed runs it got right, passed
+    wrongly or failed wrongly, grouped by whether the grader was fixed before the labels it is scored on."""
+    groups = [("Fixed before the labels they are scored on", [
+        ("Checks, original (development round)", dev["checks_original"]),
+        ("Checks, repaired v2", ho["checks_v2"]),
+        ("GPT-6 Luna judge, v1 rubrics", ho["GPT-6 Luna judge"]),
+        ("Mistral Small judge, v1 rubrics", ho["Mistral Small judge"])])]
+    if regraded:
+        groups.append(("Written after seeing these labels (in-sample)", [
+            ("Checks v3", ho["checks_v3_in_sample"]),
+            ("GPT-6 Luna judge, v2 rubrics", regraded["GPT-6 Luna judge"]),
+            ("Mistral Small judge, v2 rubrics", regraded["Mistral Small judge"])]))
+    fig = plt.figure(figsize=(9, 4.35), dpi=150)
+    ax = fig.add_axes((0.30, 0.225, 0.62, 0.575))
+    y, ticks, names = 0, [], []
+    for header, bars in groups:
+        ax.text(0, y, header, va="center", ha="left", fontsize=9, fontweight="bold", color=INK)
+        y += 1
+        for name, s in bars:
+            ok, fp, ff = s["right"] / s["n"], s["false_pass"] / s["n"], s["false_fail"] / s["n"]
+            ax.barh(y, ok, height=0.72, color=RIGHT, edgecolor="white", linewidth=1)
+            ax.barh(y, fp, left=ok, height=0.72, color=FALSE_PASS, edgecolor="white", linewidth=1)
+            ax.barh(y, ff, left=ok + fp, height=0.72, color=FALSE_FAIL, edgecolor="white", linewidth=1)
+            lo, hi = s["task_boot95"]
+            ax.errorbar(ok, y, xerr=[[ok - lo], [hi - ok]], fmt="none", ecolor=INK, elinewidth=1.2, capsize=3)
+            ax.text(1.015, y, f"{s['right']}/{s['n']}", va="center", color=INK, fontsize=9)
+            ticks.append(y)
+            names.append(name)
+            y += 1
+    ax.set_yticks(ticks, names, fontsize=9, color=INK)
+    ax.tick_params(axis="y", length=0)
+    ax.set_ylim(y - 0.5, -0.6)
+    ax.set_xlim(0, 1)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"], fontsize=8.5, color=INK)
+    ax.set_xlabel("Share of the labeled disputed runs. Black line: 95% interval for the share right "
+                  "(bootstrap that resamples tasks).", fontsize=8, color=INK)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    fig.text(0.01, 0.977,"How often each grader matched the label, on agent runs where the graders disagreed",
+             fontsize=11, color=INK, va="top")
+    fig.text(0.01, 0.924,"A grader is a programmatic check or an LLM judge. Development round: 98 labeled runs; "
+             "held-out round (all other bars): 63.", fontsize=8.5, color="#333333", va="top")
+    handles = [matplotlib.patches.Patch(color=c) for c in (RIGHT, FALSE_PASS, FALSE_FAIL)]
+    fig.legend(handles, ["Right", "Passed a run that should fail", "Failed a run that should pass"],
+               loc="upper left", bbox_to_anchor=(0.30, 0.888), ncol=3, fontsize=8.5, frameon=False,
+               labelcolor=INK, handlelength=1.2, columnspacing=1.5)
+    def src(r):
+        return f"{r['labels_by_source'].get('hand', 0)} by hand and {r['labels_by_source'].get('rule', 0)} by written rules"
+
+    luna = ho["GPT-6 Luna judge"]["n"]
+    note = (f"4 agent models x 28 tasks x 3 runs per round. Labels: development {src(dev)}; held-out {src(ho)}.\n"
+            "Who made the labels is not recorded in the repo; no second labeler has checked them. Right of each bar: runs right / labeled runs.\n"
+            f"GPT-6 Luna gave no readable verdict on {ho['labeled'] - luna} labeled held-out runs with v1 rubrics")
+    if regraded:
+        note += f" and {ho['labeled'] - regraded['GPT-6 Luna judge']['n']} with v2 rubrics"
+    fig.text(0.01, 0.015, note + "; those runs are left out of its count.", fontsize=7.5, color="#333333")
+    (ROOT / "figures").mkdir(exist_ok=True)
+    fig.savefig(ROOT / "figures/grader_accuracy.png")
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    boxes = [t.get_window_extent(r) for t in fig.findobj(matplotlib.text.Text) if t.get_text()]
+    fb = fig.bbox
+    clipped = [b for b in boxes if b.x0 < fb.x0 - 1 or b.x1 > fb.x1 + 1 or b.y0 < fb.y0 - 1 or b.y1 > fb.y1 + 1]
+    assert not clipped, f"text clipped: {clipped}"
+    leg, xlab = fig.legends[0].get_window_extent(r), ax.xaxis.label.get_window_extent(r)
+    assert leg.y0 > ax.get_window_extent(r).y1, "legend overlaps the bars"
+    assert xlab.y0 > fig.texts[-1].get_window_extent(r).y1, "x-axis label overlaps the footnote"
+    plt.close(fig)
+
+
 def main():
-    dev_lab = labels(hand="labels/hand-labels.jsonl", rule="labels/rule-labels.jsonl")
+    dev_lab =labels(hand="labels/hand-labels.jsonl", rule="labels/rule-labels.jsonl")
     ho_lab = labels(rule="labels/heldout-rule-labels.jsonl", hand="labels/heldout-hand-labels.jsonl")
     unsure = [key(r) for r in jl("labels/hand-labels.jsonl") if r["label"] is None]
     dev_s, ho_s = jl("results/rescored.jsonl"), jl("results/rescored-heldout.jsonl")
@@ -202,70 +293,37 @@ def main():
         "development": dev,
         "held_out": ho,
         "rule_label_spotcheck": {"agree": agree, "n": len(spot),
-                                 # exact one-sided 95% upper bound on the rule-label error rate (0 disagreements)
-                                 "error_rate_upper95": round(1 - 0.05 ** (1 / len(spot)), 3) if agree == len(spot) else None},
+                                 "error_rate_upper95": round(zero_failure_upper95(len(spot)), 3)
+                                 if agree == len(spot) else None},
         "regraded_v2_rubrics": {name: (judge_block(jl(p), lab) if (ROOT / p).exists() else None)
                                 for (name, p), lab in zip(REGRADE.items(), (dev_lab, ho_lab))},
         "method": {"bootstrap": f"{BOOT} task-clustered resamples, seed {SEED}, percentile interval",
                    "wilson": "95% Wilson score interval"},
     }
-    (ROOT / "results/summary.json").write_text(json.dumps(S, indent=1))
+    # newline="\n": the committed files use LF, so Windows must not write CRLF
+    (ROOT / "results/summary.json").write_text(json.dumps(S, indent=1), newline="\n")
 
     errs = [{**dict(zip(("candidate", "task", "epoch"), k)), "label": v[0], "label_source": v[1],
              "check_v2": r["check_v2"], "check_v3": r["check_v3"], "why_v3": r["why_v3"]}
             for r in ho_s for k in [key(r)] if k in ho_lab for v in [ho_lab[k]] if r["check_v2"] != v[0]]
-    (ROOT / "results/heldout-check-errors.jsonl").write_text("".join(json.dumps(e) + "\n" for e in errs))
-    (ROOT / "results/judge-errors-by-item.json").write_text(json.dumps(judge_errors_by_item(ho_jr, ho_lab), indent=1))
+    (ROOT / "results/heldout-check-errors.jsonl").write_text("".join(json.dumps(e) + "\n" for e in errs), newline="\n")
+    (ROOT / "results/judge-errors-by-item.json").write_text(json.dumps(judge_errors_by_item(ho_jr, ho_lab), indent=1),
+                                                            newline="\n")
 
-    bars = [("Checks, original\n(development)", dev["checks_original"]),
-            ("Checks, repaired v2\n(held-out)", ho["checks_v2"]),
-            ("GPT-6 Luna judge\n(held-out, v1 rubrics)", ho["GPT-6 Luna judge"]),
-            ("Mistral Small judge\n(held-out, v1 rubrics)", ho["Mistral Small judge"])]
-    if S["regraded_v2_rubrics"]["held_out"]:
-        bars += [(f"{n}\n(held-out, v2 rubrics)", S["regraded_v2_rubrics"]["held_out"][n]) for n in JUDGES.values()]
-    fig, ax = plt.subplots(figsize=(7.6, 4.6 + 0.5 * (len(bars) - 4)), dpi=150)
-    for i, (name, s) in enumerate(bars):
-        fp, ff = s["false_pass"] / s["n"], s["false_fail"] / s["n"]
-        ok = s["right"] / s["n"]
-        ax.barh(i, ok, color="#1f5f8b")
-        ax.barh(i, fp, left=ok, color="#b8432f")
-        ax.barh(i, ff, left=ok + fp, color="#e0a458")
-        lo, hi = s["task_boot95"]
-        ax.errorbar(ok, i, xerr=[[ok - lo], [hi - ok]], fmt="none", ecolor="#1a1a1a", elinewidth=1, capsize=3)
-        ax.text(0.01, i, f"{s['right']}/{s['n']}", va="center", color="white", fontsize=9)
-    ax.set_yticks(range(len(bars)), [b[0] for b in bars], fontsize=9, color="#1a1a1a")
-    ax.invert_yaxis()
-    ax.set_xlim(0, 1)
-    ax.set_xlabel("Share of labeled disagreement cases (whisker: task-clustered bootstrap 95% CI on 'right')",
-                  color="#1a1a1a", fontsize=8.5)
-    ax.set_title("Grader verdicts vs human or rule labels, on cases where graders disagreed",
-                 fontsize=10, color="#1a1a1a", loc="left")
-    ax.legend(["Right", "Passed a real failure", "Failed a correct run"], loc="upper left", bbox_to_anchor=(0, -0.2), ncol=3,
-              fontsize=8, frameon=False, labelcolor="#1a1a1a")
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    src = lambda r: f"{r['labeled']} ({r['labels_by_source'].get('hand', 0)} hand, {r['labels_by_source'].get('rule', 0)} rule)"  # noqa: E731
-    luna = ho["GPT-6 Luna judge"]
-    fig.text(0.01, 0.01, f"4 agent models x 28 tasks x 3 epochs per round. Labeled: development {src(dev)}, held-out "
-             f"{src(ho)}.\nLuna held-out n={luna['n']}: {ho['labeled'] - luna['n']} labeled runs had no parseable verdict.",
-             fontsize=7.5, color="#333333")
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
-    (ROOT / "figures").mkdir(exist_ok=True)
-    fig.savefig(ROOT / "figures/grader_accuracy.png")
-    fig.canvas.draw()
-    r = fig.canvas.get_renderer()
-    boxes = [t.get_window_extent(r) for t in fig.findobj(matplotlib.text.Text) if t.get_text()]
-    fb = fig.bbox
-    clipped = [b for b in boxes if b.x0 < fb.x0 - 1 or b.x1 > fb.x1 + 1 or b.y0 < fb.y0 - 1 or b.y1 > fb.y1 + 1]
-    assert not clipped, f"text clipped: {clipped}"
-    leg, xlab = ax.get_legend().get_window_extent(r), ax.xaxis.label.get_window_extent(r)
-    assert leg.y1 < xlab.y0, "legend overlaps the x-axis label"
+    draw_figure(dev, ho, S["regraded_v2_rubrics"]["held_out"])
     print(json.dumps({k: S[k] for k in ("rule_label_spotcheck",)}, indent=1))
     for rnd in ("development", "held_out"):
         for name, v in S[rnd].items():
             if isinstance(v, dict) and "right" in v:
                 print(f"{rnd:12s} {name:22s} {v['right']}/{v['n']}  boot95 {v['task_boot95']}  "
                       f"hand {v['hand_labels']['right']}/{v['hand_labels']['n']}  rule {v['rule_labels']['right']}/{v['rule_labels']['n']}")
+    for rnd, v in S["regraded_v2_rubrics"].items():
+        for name, s in (v or {}).items():
+            print(f"{rnd:12s} {name + ', v2 rubrics':35s} {s['right']}/{s['n']}  boot95 {s['task_boot95']}  "
+                  f"hand {s['hand_labels']['right']}/{s['hand_labels']['n']}  rule {s['rule_labels']['right']}/{s['rule_labels']['n']}")
+    if (ROOT / REGRADE["held_out"]).exists():
+        for name, (n, unl) in unlabeled_disagreements(jl(REGRADE["held_out"]), pred(ho_s, "check_v2"), ho_lab).items():
+            print(f"held_out     {name}, v2 rubrics, disagrees with v2 checks on {n} runs, {unl} of them unlabeled")
 
 
 if __name__ == "__main__":

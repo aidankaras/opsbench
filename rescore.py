@@ -48,7 +48,7 @@ def rescore(logs):
 
 def main(out, logs):
     rows = rescore(logs)
-    with open(out, "w") as f:
+    with open(out, "w", newline="\n") as f:  # LF on every OS, like the committed files
         for r in rows:
             f.write(json.dumps(r) + "\n")
     for c in sorted({r["candidate"] for r in rows}):

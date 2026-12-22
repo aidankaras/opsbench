@@ -3,12 +3,13 @@
 For every sample: build a transcript (the agent's tool calls with their results, then its final
 answer) and ask a judge model to grade it against the task's rubric. Writes one JSONL row per
 (judge, sample) with the programmatic verdict stored in the log alongside, so judge-vs-check
-agreement and per-trap error rates fall out directly. Judges never share a family with the
+agreement falls out directly; error rates need labels (analyze.py). Judges never share a family with the
 candidate.
 
 Rubric sets: v1 (the `rubric` field in opsbench/tasks.py) is what the committed results used.
 v2 (opsbench/rubrics_v2.py) states the labeling standard. Model, prompt template, temperature and
-max_tokens are the same for both, so a v1/v2 comparison isolates the rubric.
+max_tokens are the same for both. A v1/v2 comparison still mixes the rubric change with run-to-run
+judge noise: no judge graded a run twice with one rubric, so that noise is not measured.
 
 Usage:
   python judge.py [--rubrics v1|v2] [--dry-run] OUT.jsonl LOG.eval [LOG.eval ...]
@@ -175,7 +176,7 @@ async def main(out_path, logs, rubric_version):
     jobs = [grade(client, judge, s, cand, rubric_version, spend, sem) for judge, s, cand in plan(logs)]
     rows = await asyncio.gather(*jobs, return_exceptions=True)
     ok = [r for r in rows if isinstance(r, dict)]
-    with open(out_path, "w") as f:
+    with open(out_path, "w", newline="\n") as f:  # LF on every OS, like the committed files
         for r in ok:
             f.write(json.dumps(r) + "\n")
     print(f"graded {len(ok)}/{len(rows)}  est spend ${spend.usd:.3f}  "
