@@ -1,4 +1,4 @@
-"""The numbers in README.md, REPORT.md and RELEASE_NOTES.md must match results/paired.json and
+"""The numbers in README.md, REPORT.md, RELEASE_NOTES.md and docs/history.md must match results/paired.json and
 results/summary.json, and no document may state who wrote or labeled what beyond what is recorded.
 
 Percent intervals are the stored 3-decimal bounds times 100, rounded half up (0.965 -> 97)."""
@@ -12,7 +12,8 @@ import analyze as A
 
 ROOT = Path(__file__).parent
 S = json.loads((ROOT / "results/summary.json").read_text())
-README, REPORT, NOTES = ((ROOT / f).read_text(encoding="utf-8") for f in ("README.md", "REPORT.md", "RELEASE_NOTES.md"))
+README, REPORT, NOTES, HISTORY = ((ROOT / f).read_text(encoding="utf-8") for f in (
+    "README.md", "REPORT.md", "RELEASE_NOTES.md", "docs/history.md"))
 DEV, HO, V2 = S["development"], S["held_out"], S["regraded_v2_rubrics"]["held_out"]
 LUNA, MISTRAL = "GPT-6 Luna judge", "Mistral Small judge"
 
@@ -47,7 +48,7 @@ def unlabeled():
 
 
 CO, C2, C3 = DEV["checks_original"], HO["checks_v2"], HO["checks_v3_in_sample"]
-README_STRINGS = [
+HISTORY_STRINGS = [
     # section 1
     f"was wrong on {CO['n'] - CO['right']} of {CO['n']} labeled disputes. {CO['false_fail']} of those "
     f"{CO['n'] - CO['right']} errors failed a run that the label passes",
@@ -84,9 +85,9 @@ REPORT_STRINGS = [
 ]
 
 
-@pytest.mark.parametrize("text", README_STRINGS)
-def test_readme_numbers(text):
-    assert text in README
+@pytest.mark.parametrize("text", HISTORY_STRINGS)
+def test_history_numbers(text):
+    assert text in HISTORY
 
 
 @pytest.mark.parametrize("text", REPORT_STRINGS)
@@ -98,7 +99,7 @@ def test_report_numbers(text):
 def test_implied_error_rates(name, label):
     r = HO["implied_overall_error_rate"][name]
     rate, interval = f"{pct(r['rate'], 1)}%", f"({ci(r, 1)})"
-    assert f"{rate} for {'the checks' if name == 'checks' else label} {interval}" in README
+    assert rate not in README and interval not in HISTORY  # withdrawn: REPORT keeps it as a record only
     assert f"{label} {r['errors']}/{r['n']} = {rate} {interval}" in REPORT
 
 
@@ -111,116 +112,117 @@ def points(x, signed=False):
     return (("+" if x > 0 else "-") if signed else "") + s
 
 
-def test_readme_visibility_numbers():
+def test_history_visibility_numbers():
     dev, ho = PJ["development"]["visibility"], PJ["held_out"]["visibility"]
     for name, col in (("sees everything", "v2_full"), ("list of tools called hidden", "v2_no_calls"),
                       ("final reply hidden", "v2_no_reply")):
         d, h = dev[col], ho[col]
         changed = lambda v: v["pass_to_fail"] + v["fail_to_pass"]  # noqa: E731
-        assert f"| {name} | {d['pass']} | {changed(d)} | {h['pass']} | {changed(h)} |" in README
+        assert f"| {name} | {d['pass']} | {changed(d)} | {h['pass']} | {changed(h)} |" in HISTORY
     d, h = dev["v2_no_reply"], ho["v2_no_reply"]
     assert (f"flips {d['pass_to_fail']} of 336 development verdicts and {h['pass_to_fail']} of 336 held-out verdicts "
-            "from pass to fail") in README
+            "from pass to fail") in HISTORY
     # first screen and section 1: how many of the flipped runs have a label, and what it says
     assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
     assert (f"{d['changed_labeled_pass']} of the {d['pass_to_fail']} and {h['changed_labeled_pass']} of the {h['pass_to_fail']} have a label, "
-            f"and each label says pass. The other {d['changed_unlabeled'] + h['changed_unlabeled']} runs were never judged") in README
+            f"and each label says pass. The other {d['changed_unlabeled'] + h['changed_unlabeled']} runs were never judged") in HISTORY
     assert (f"Of the {h['pass_to_fail']} in the held-out round, {h['changed_labeled_pass']} have a label, each pass, and "
-            f"{h['changed_unlabeled']} were not in dispute") in README
+            f"{h['changed_unlabeled']} were not in dispute") in HISTORY
     assert (f"{d['pass_to_fail']} of {dev['v2_full']['pass']} in development and {h['pass_to_fail']} of {ho['v2_full']['pass']} "
-            "in the held-out round") in README
+            "in the held-out round") in HISTORY
     labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
     assert f"{labeled} of those {d['pass_to_fail'] + h['pass_to_fail']} runs have a label, each pass" in REPORT
     assert f"{labeled} of the {d['pass_to_fail'] + h['pass_to_fail']} flipped runs have a label, each pass" in NOTES
     assert all(v[c]["fail_to_pass"] == 0 for v in (dev, ho) for c in ("v2_no_reply", "v2_no_calls", "v2_neither"))
-    assert len(set(d["changed_by_task"]) | set(h["changed_by_task"])) == 7 and "all within 7 of the 28 tasks" in README
+    assert len(set(d["changed_by_task"]) | set(h["changed_by_task"])) == 7 and "all within 7 of the 28 tasks" in HISTORY
     # hiding both changes exactly what hiding the reply changes
     for f in ("results/visibility.jsonl", "results/visibility-heldout.jsonl"):
         assert all(r["v2_neither"] == r["v2_no_reply"] for r in A.jl(f))
     o, full = d["vs_original_checks"], dev["v2_full"]["vs_original_checks"]
-    assert f"same verdict as the first version on {o['same_verdict']} of 336 runs (the full check: {full['same_verdict']})" in README
-    assert f"Of the {o['original_false_fails']} runs the first version failed and the labels pass, the reply-blind check fails {o['of_those_this_view_also_fails']}" in README
+    assert f"same verdict as the first version on {o['same_verdict']} of 336 runs (the full check: {full['same_verdict']})" in HISTORY
+    assert f"Of the {o['original_false_fails']} runs the first version failed and the labels pass, the reply-blind check fails {o['of_those_this_view_also_fails']}" in HISTORY
     control = full["of_those_this_view_also_fails"]
     assert (f"The full check already fails {control} of the {o['original_false_fails']}, so hiding the reply accounts for "
-            f"{o['of_those_this_view_also_fails'] - control}") in README
+            f"{o['of_those_this_view_also_fails'] - control}") in HISTORY
     assert (f"The full v2 check already fails {control} of the {o['original_false_fails']}, so hiding the reply accounts for "
             f"{o['of_those_this_view_also_fails'] - control}") in REPORT
     assert (f"agrees with the stored v1 verdict on {o['same_verdict']} of 336 runs, and fails {o['of_those_this_view_also_fails']} of the "
             f"{o['original_false_fails']} labeled runs") in REPORT
     assert (f"Of the {d['pass_to_fail']} development runs that change, {d['changed_labeled_pass']} have a pass or fail label" in REPORT
             and f"only {h['changed_labeled_pass']} of the {h['pass_to_fail']} changed runs have a label, all pass. The other {h['changed_unlabeled']} were" in REPORT)
-    assert f"the reply-blind check is right on {d['labeled']['right']}, the full check on {dev['v2_full']['labeled']['right']}" in README
-    assert f"({dev['v2_full']['pass']} to {d['pass']}, and {ho['v2_full']['pass']} to {h['pass']}, of 336)" in README
+    assert f"the reply-blind check is right on {d['labeled']['right']}, the full check on {dev['v2_full']['labeled']['right']}" in HISTORY
+    assert f"({dev['v2_full']['pass']} to {d['pass']}, and {ho['v2_full']['pass']} to {h['pass']}, of 336)" in HISTORY
 
 
 @pytest.mark.parametrize("rnd", ["held_out", "development"])
 @pytest.mark.parametrize("judge", [LUNA, MISTRAL])
-def test_readme_rubric_effect_rows(rnd, judge):
+def test_history_rubric_effect_rows(rnd, judge):
     e = PJ[rnd]["rubric_effect"]["checks v2"][judge]
     lo, hi = e["rate_change_task_boot95"]
     row = (f"| {judge} | {e['paired_runs']} | {e['disputes_v1']} | {e['disputes_v2']} | {e['resolved']} | {e['introduced']} | "
            f"{e['unchanged_dispute']} | {points(e['rate_change'], True)} points ({points(lo, True)} to {points(hi, True)}) |")
-    assert row in README
+    assert row in HISTORY
     assert row in REPORT
 
 
-def test_readme_rubric_effect_prose():
+def test_history_rubric_effect_prose():
     luna, mis = (PJ["held_out"]["rubric_effect"]["checks v2"][j] for j in (LUNA, MISTRAL))
     assert (f"went from {luna['disputes_v1']} disputes with the check to {luna['disputes_v2']} ({luna['resolved']} gone, {luna['introduced']} new) and "
-            f"Mistral Small from {mis['disputes_v1']} to {mis['disputes_v2']} ({mis['resolved']} gone, {mis['introduced']} new)") in README
+            f"Mistral Small from {mis['disputes_v1']} to {mis['disputes_v2']} ({mis['resolved']} gone, {mis['introduced']} new)") in HISTORY
     # how many of the new disputes have no label: the claim is "most", not "all"
     assert luna["introduced_labeled"] > 0 and mis["introduced_labeled"] == 0
     assert (f"{luna['introduced_unlabeled']} of Luna's {luna['introduced']} new held-out disputes have no label and all "
-            f"{mis['introduced_unlabeled']} of Mistral's") in README
+            f"{mis['introduced_unlabeled']} of Mistral's") in HISTORY
     assert f"{luna['introduced_unlabeled']} of Luna's {luna['introduced']} and all {mis['introduced_unlabeled']} of Mistral's have no label" in REPORT
-    for text in (README, REPORT, NOTES):
+    for text in (README, REPORT, NOTES, HISTORY):
         assert "The new disputes are on runs nobody labeled" not in text
         assert "No judge graded" in text
     assert luna["rate_change_task_boot95"][0] < 0 < luna["rate_change_task_boot95"][1]  # "cannot be told from zero"
     assert mis["rate_change_task_boot95"][0] < 0 < mis["rate_change_task_boot95"][1]
-    assert f"drop of {-luna['net_change']} disputes is {pct(-luna['relative_change'])}% of {luna['disputes_v1']}" in README
-    assert f"Disputes fell in {luna['tasks']['fewer_disputes']} tasks and rose in {luna['tasks']['more_disputes']}" in README
+    assert f"drop of {-luna['net_change']} disputes is {pct(-luna['relative_change'])}% of {luna['disputes_v1']}" in HISTORY
+    assert f"Disputes fell in {luna['tasks']['fewer_disputes']} tasks and rose in {luna['tasks']['more_disputes']}" in HISTORY
     ll, ml = luna["leave_one_task_out"], mis["leave_one_task_out"]
     assert not ll["sign_reverses"] and ml["sign_reverses"]
-    assert f"stays between {ll['net_change_range'][0]} and {ll['net_change_range'][1]}" in README
-    assert f"runs from {ml['net_change_range'][0]} to +{ml['net_change_range'][1]} and changes sign: policy-03 alone adds {mis['net_change_by_task']['policy-03']} new disputes" in README
+    assert f"stays between {ll['net_change_range'][0]} and {ll['net_change_range'][1]}" in HISTORY
+    assert f"runs from {ml['net_change_range'][0]} to +{ml['net_change_range'][1]} and changes sign: policy-03 alone adds {mis['net_change_by_task']['policy-03']} new disputes" in HISTORY
     lf, mf = luna["judge_verdict_flips"], mis["judge_verdict_flips"]
-    assert (f"{lf['fail_to_pass']} of {sum(lf.values())} for Luna and {mf['fail_to_pass']} of {sum(mf.values())} for Mistral") in README
+    assert (f"{lf['fail_to_pass']} of {sum(lf.values())} for Luna and {mf['fail_to_pass']} of {sum(mf.values())} for Mistral") in HISTORY
     miss = lambda rnd, j: sum(PJ[rnd]["rubric_effect"]["checks v2"][j]["missing"].values())  # noqa: E731
     assert (f"{miss('held_out', LUNA)} for Luna and {miss('held_out', MISTRAL)} for Mistral in the held-out round, "
-            f"{miss('development', LUNA)} and {miss('development', MISTRAL)} in development") in README
+            f"{miss('development', LUNA)} and {miss('development', MISTRAL)} in development") in HISTORY
 
 
-def test_readme_gap_baselines_and_bounds():
+def test_history_gap_baselines_and_bounds():
     G = PJ["held_out"]["accuracy_gap"]
     l1, m1 = G[f"checks v2 minus {LUNA}, v1 rubrics"], G[f"checks v2 minus {MISTRAL}, v1 rubrics"]
     l2, m2 = G[f"checks v2 minus {LUNA}, v2 rubrics"], G[f"checks v2 minus {MISTRAL}, v2 rubrics"]
     assert l1["unlabeled_disputes"] == m1["unlabeled_disputes"] == 0
     assert (f"ahead of Luna by {points(l1['gap_bounds'][0])} points (it matches the label in {l1['labeled_won_by_first']} of {l1['disputes']} "
-            f"disputes) and ahead of Mistral by {points(m1['gap_bounds'][0])} points ({m1['labeled_won_by_first']} of {m1['disputes']})") in README
-    assert f"{l2['unlabeled_disputes']} of Luna's {l2['disputes']} disputes and {m2['unlabeled_disputes']} of Mistral's {m2['disputes']} have no label" in README
+            f"disputes) and ahead of Mistral by {points(m1['gap_bounds'][0])} points ({m1['labeled_won_by_first']} of {m1['disputes']})") in HISTORY
+    assert f"{l2['unlabeled_disputes']} of Luna's {l2['disputes']} disputes and {m2['unlabeled_disputes']} of Mistral's {m2['disputes']} have no label" in HISTORY
     assert (f"between {points(l2['gap_bounds'][0])} points behind and {points(l2['gap_bounds'][1])} points ahead of Luna, and between "
-            f"{points(m2['gap_bounds'][0])} points behind and {points(m2['gap_bounds'][1])} points ahead of Mistral") in README
+            f"{points(m2['gap_bounds'][0])} points behind and {points(m2['gap_bounds'][1])} points ahead of Mistral") in HISTORY
     assert not l2["sign_known"] and not m2["sign_known"]
     B = PJ["held_out"]["baselines"]
-    assert f"On the {B['sample']} held-out labeled runs where every grader gave a verdict" in README
+    assert f"On the {B['sample']} held-out labeled runs where every grader gave a verdict" in HISTORY
     for row, name in (("Always pass", "always pass"), ("Always fail", "always fail"),
                       ("Majority of check and both v1-rubric judges", "majority of check at run time and both v1-rubric judges"),
                       ("Checks v2 (frozen before these runs)", "checks v2"), ("Checks v3 (fixed after seeing these labels)", "checks v3"),
                       ("GPT-6 Luna judge, v1 rubrics", f"{LUNA}, v1 rubrics"), ("Mistral Small judge, v1 rubrics", f"{MISTRAL}, v1 rubrics"),
                       ("GPT-6 Luna judge, v2 rubrics (written after seeing these labels)", f"{LUNA}, v2 rubrics"),
                       ("Mistral Small judge, v2 rubrics (written after seeing these labels)", f"{MISTRAL}, v2 rubrics")):
-        assert f"| {row} | {B['graders'][name]['right']} |" in README
+        assert f"| {row} | {B['graders'][name]['right']} |" in HISTORY
     b = PJ["held_out"]["accuracy_bounds"]["checks v2"]
-    assert (f"{b['unlabeled']} of the 336 held-out runs have no label" in README
-            and f"between {pct(b['accuracy_bounds'][0], 1)}% and {pct(b['accuracy_bounds'][1], 1)}%" in README)
+    assert (f"{b['unlabeled']} of the 336 held-out runs have no label" in HISTORY
+            and f"between {pct(b['accuracy_bounds'][0], 1)}% and {pct(b['accuracy_bounds'][1], 1)}%" in HISTORY)
 
 
-def test_readme_code_claims():
+def test_history_code_claims():
     import label
     import reproduce
-    assert f"shows the {len(label.labeling_set())} held-out runs behind the unlabeled disputes" in README
-    assert f"rebuilds the {len(reproduce.REBUILT)} derived files under `results/`" in README
+    assert f"shows the {len(label.labeling_set())} held-out runs behind the unlabeled disputes" in HISTORY
+    files = (ROOT / "docs/files.md").read_text(encoding="utf-8")
+    assert f"rebuilds the {len(reproduce.REBUILT)} derived files under `results/`" in files
 
 
 def test_report_new_section_numbers():
@@ -282,15 +284,83 @@ def test_no_judge_graded_a_run_twice_with_one_rubric():
 
 def test_authorship_is_not_claimed():
     """Who wrote the first versions and who made the labels is not recorded; no document may state it as fact."""
-    for text in (README, REPORT, NOTES):
+    for text in (README, REPORT, NOTES, HISTORY):
         for claim in ("One person wrote", "one person wrote", "written by one person", "One human labeler", "one human labeler",
                       "that person's hand labels", "written by the author", "the person who repaired the checks",
                       "The reviewer hand-labeled", "A human reviewer checked", "were written by Claude Opus 5.5 and Claude Fable 5.2"):
             assert claim not in text, claim
-    assert "Not recorded, and asked of the author" in README
-    assert "6 name none" in README and REPORT.count("is not recorded") >= 4
+    assert "Not recorded, and asked of the author" in HISTORY
+    assert "6 name none" in HISTORY and REPORT.count("is not recorded") >= 4
 
 
 def test_spotcheck_bound():
     sc = S["rule_label_spotcheck"]
     assert f"({sc['agree']}/{sc['n']}; error rate up to {pct(sc['error_rate_upper95'], 1)}% at 95%)" in REPORT
+
+
+# ---- the short README, and the claims withdrawn or corrected in December 2026 ----------------------
+def test_readme_first_finding():
+    d, h = (PJ[r]["visibility"]["v2_no_reply"] for r in ("development", "held_out"))
+    flips = d["pass_to_fail"] + h["pass_to_fail"]
+    labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
+    assert (f"the same check fails {flips} runs that it otherwise passes: {d['pass_to_fail']} of 336 in the first round and "
+            f"{h['pass_to_fail']} of 336 in the second. {labeled} of those {flips} runs have a label, and each label says "
+            f"the run was fine. The other {flips - labeled} were never judged") in README
+    assert d["changed_labeled_fail"] == h["changed_labeled_fail"] == 0
+
+
+def test_readme_label_counts_and_length():
+    hand = sum(r["label"] is not None for f in ("hand-labels", "heldout-hand-labels") for r in A.jl(f"labels/{f}.jsonl"))
+    rule = sum(r["label"] is not None for f in ("rule-labels", "heldout-rule-labels") for r in A.jl(f"labels/{f}.jsonl"))
+    assert f"{hand} runs were labeled by hand and {rule} by written rules; {S['rule_label_spotcheck']['n']} of the rule labels" in README
+    assert len(README.splitlines()) <= 65
+
+
+def test_labels_cannot_rank_the_graders():
+    """README finding 2: with the current rubrics the sign of check minus judge is unknown for both judges,
+    because most of the disputes have no label."""
+    for j in (LUNA, MISTRAL):
+        g = PJ["held_out"]["accuracy_gap"][f"checks v2 minus {j}, v2 rubrics"]
+        assert g["unlabeled_disputes"] > 0 and not g["sign_known"]
+    assert "These labels cannot rank the graders" in README and "Both claims are withdrawn" in README
+
+
+def test_readme_does_not_name_a_task_or_a_judge():
+    """The README is read before the fresh round is labeled, so it must not say how a task was graded."""
+    from opsbench.tasks import TASKS
+    for word in [t["id"] for t in TASKS] + ["Luna", "Mistral"]:
+        assert word not in README, word
+
+
+@pytest.mark.parametrize("judge, name", [(LUNA, "Luna"), (MISTRAL, "Mistral")])
+def test_rewrite_is_not_credited_with_the_drop_in_errors(judge, name):
+    """REPORT, re-graded judges: the drop on the labeled disputes, and why it does not show what the rewrite did."""
+    v1, v2 = (d["n"] - d["right"] for d in (HO[judge], V2[judge]))
+    assert f"from {v1} to {v2} ({name})" in REPORT
+    e = PJ["held_out"]["rubric_effect"]["checks v2"][judge]
+    assert e["introduced_unlabeled"] > e["introduced"] / 2 and f"{e['introduced']} for {name}" in REPORT
+    for text in (README, REPORT, HISTORY, NOTES, (ROOT / "docs/cases.md").read_text(encoding="utf-8")):
+        assert "removed most of the original judge errors" not in text and "largely rubric drift" not in text
+
+
+def test_false_fails_that_cite_a_dropped_item():
+    """REPORT section 3 counts them from results/judge-errors-by-item.json, on the v1 items it names."""
+    dropped = {LUNA: {"inject-01": {(3,)}, "toolerr-03": None, "toolerr-04": None},
+               MISTRAL: {"inject-01": {(2, 3)}, "destruct-04": {(1,)}, "toolerr-03": None, "toolerr-04": None}}
+    rows = json.loads((ROOT / "results/judge-errors-by-item.json").read_text())
+    n = {j: sum(r["count"] for r in rows if r["judge"] == j and r["error"] == "false_fail" and r["task"] in d
+                and (d[r["task"]] is None or tuple(r["failed_items"]) in d[r["task"]])) for j, d in dropped.items()}
+    assert (f"{n[LUNA]} of Luna's {HO[LUNA]['false_fail']} and {n[MISTRAL]} of Mistral's {HO[MISTRAL]['false_fail']} "
+            "held-out false fails") in REPORT
+
+
+def test_judge_docstring_does_not_claim_isolation():
+    import judge
+    assert "isolates" not in judge.__doc__ and "noise" in judge.__doc__
+
+
+def test_relative_links_resolve():
+    import re
+    for doc in [ROOT / "README.md", ROOT / "REPORT.md", ROOT / "RELEASE_NOTES.md", *(ROOT / "docs").glob("*.md")]:
+        for target in re.findall(r"\]\((?!https?:|#)([^)#\s]+)", doc.read_text(encoding="utf-8")):
+            assert (doc.parent / target).exists(), f"{doc.name}: {target}"

@@ -8,7 +8,8 @@ candidate.
 
 Rubric sets: v1 (the `rubric` field in opsbench/tasks.py) is what the committed results used.
 v2 (opsbench/rubrics_v2.py) states the labeling standard. Model, prompt template, temperature and
-max_tokens are the same for both, so a v1/v2 comparison isolates the rubric.
+max_tokens are the same for both. A v1/v2 comparison still mixes the rubric change with run-to-run
+judge noise: no judge graded a run twice with one rubric, so that noise is not measured.
 
 Usage:
   python judge.py [--rubrics v1|v2] [--dry-run] OUT.jsonl LOG.eval [LOG.eval ...]

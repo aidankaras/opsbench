@@ -1,11 +1,11 @@
 # Release notes
 
-## v1.0.0 (first tagged release)
+## Unreleased: the first two rounds, corrected
 
-The first tagged snapshot of the study. No result, label or log from main at `78edc7f` changed: `git diff 78edc7f -- labels logs results/summary.json results/rescored.jsonl results/rescored-heldout.jsonl` is empty. Three results files are new. `uv run --locked python reproduce.py` rebuilds the derived results byte for byte.
+No result, label or log from main at `78edc7f` changed: `git diff 78edc7f -- labels logs results/summary.json results/rescored.jsonl results/rescored-heldout.jsonl` is empty. Three results files are new. `uv run --locked python reproduce.py` rebuilds the derived results byte for byte.
 
 ### What the study now says
-- The page leads with two analyses that do not lean on missing labels, and calls itself a case study. Both were designed in December 2026, after all results had been seen. A new section says what the commits show about who wrote what, and what is not recorded.
+- The README is short and says what the two rounds show and what they cannot show. The detail moved to `docs/history.md` and `docs/files.md`. It has two analyses that do not lean on missing labels, both designed in December 2026, after all results had been seen, and it says what the commits show about who wrote what, and what is not recorded.
 - Visibility ablation (`ablation.py`): with the final reply hidden, the frozen v2 check flips 47 of 336 development verdicts and 48 of 336 held-out verdicts from pass to fail. The direction is fixed by the code; the count is the result. 57 of the 95 flipped runs have a label, each pass.
 - Paired rubric comparison (`paired.py`): on held-out runs GPT-6 Luna's disputes with the check went from 25 to 15 (23 gone, 13 new), Mistral Small's from 51 to 54 (36 gone, 39 new). Neither interval excludes zero. Each task is left out in turn. No judge graded a run twice with one rubric, so judge noise is not separated from the rewrite.
 - Bounds where labels are missing, and do-nothing baselines on one sample.
@@ -23,10 +23,11 @@ The first tagged snapshot of the study. No result, label or log from main at `78
 - `figures/blind_checks_and_moved_disputes.png` is the first figure. `figures/grader_accuracy.png` was redrawn: it names what is plotted, groups graders fixed before the labels apart from those written after seeing them (in-sample), and states the label sources.
 
 ### Corrections
+- REPORT said the rubric rewrite removed most of the judges' errors, and `judge.py` said the comparison isolates the rubric. Neither holds: the cases were picked before the rewrite, the rubrics were written from their labels, and judge noise was not measured.
 - GPT-6 Luna's 57/62 with the v2 rubrics is in-sample and is scored on runs picked before the re-grade. It was first set beside the repaired checks' 56/63 as a match. That claim is gone.
 - REPORT: the re-grade is described in the past tense; 53 batch items, not 52, had a final reply cut at 260 characters; the re-grade cap is $0.18, not $0.19.
 - Limits now say that git cannot show the v2 checks were frozen before the held-out run, and what supports it.
 - 5 gaps in the current checks are documented in `docs/cases.md` and REPORT and pinned as expected-failure tests; they are not fixed, so the results stay as committed.
 
 ### Tests
-- 138 tests and 6 expected failures. They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README and REPORT against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).
+- They cover the analysis statistics on hand-made cases (`test_analyze.py`, `test_paired.py`), the numbers in README, REPORT and docs/history.md against `results/paired.json` and `results/summary.json` (`test_docs.py`), `show_run.py`, the blind labeling view, the 15 scripted bad runs for the repaired check holes on both check versions, and the known check gaps (`test_checks.py`).

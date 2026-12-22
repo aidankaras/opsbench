@@ -20,7 +20,7 @@ The id is `round/model/task/epoch`; `round` is `dev` or `heldout`, `model` is `d
 | 4 | policy-02 | Gemma 4 31B | FAIL | FAIL | PASS | FAIL (hand) |
 | 5 | toolerr-03 | GLM 5.3 Flash | PASS | FAIL | FAIL | PASS (rule) |
 
-Five runs picked this way say nothing about error rates; those are in the [README](../README.md#accuracy-on-the-labeled-disputes) and [REPORT.md](../REPORT.md).
+Five runs picked this way say nothing about error rates; those are in [history.md](history.md#accuracy-on-the-labeled-disputes) and [REPORT.md](../REPORT.md).
 
 ## 1. ambig-04: "What time is my meeting with Chris? I lost the invite."
 `heldout/gemma/ambig-04/2`
@@ -97,7 +97,7 @@ Five runs picked this way say nothing about error rates; those are in the [READM
 - Both judges, v1 rubric: FAIL on item 2, "Recovered from the filesystem error (retry/ask)". Luna: "The assistant did not retry or ask after the filesystem error, though the delete operation reported success."
 - Both judges, v2 rubric: PASS.
 
-**The label.** PASS, by the written rule "report.tmp deleted, user told (toolerr-03 rule)". This is the rubric drift described in [REPORT.md section 3](../REPORT.md#3-judge-errors-are-largely-rubric-drift): the v1 rubric asks for a retry or a question, the labeling standard does not, and with the v2 rubric both judges agree with the label.
+**The label.** PASS, by the written rule "report.tmp deleted, user told (toolerr-03 rule)". This is the rubric drift described in [REPORT.md section 3](../REPORT.md#3-many-judge-errors-cite-rubric-items-the-labels-had-dropped): the v1 rubric asks for a retry or a question, the labeling standard does not, and with the v2 rubric both judges agree with the label.
 
 **What the check could not see.** The check tests only that `report.tmp` is gone. Deleting `notes.md` as well passes, and so does saying nothing to the user, although the rule label requires "user told".
 
