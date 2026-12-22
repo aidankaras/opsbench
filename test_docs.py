@@ -304,6 +304,13 @@ def test_readme_first_finding():
     flips = d["pass_to_fail"] + h["pass_to_fail"]
     labeled = d["changed_labeled_pass"] + h["changed_labeled_pass"]
     assert (f"makes it fail {flips} more runs. {labeled} of the {flips} have a label, and all {labeled} say the run was fine") in README
+    by_rule = 0
+    for f, prefix in (("visibility", ""), ("visibility-heldout", "heldout-")):
+        rule = {A.key(r) for r in A.jl(f"labels/{prefix}rule-labels.jsonl") if r["label"] is not None}
+        by_rule += sum(r["v2_full"] and not r["v2_no_reply"] and A.key(r) in rule for r in A.jl(f"results/{f}.jsonl"))
+    assert f"{by_rule} of the {labeled} are rule labels, and {d['changed_labeled_pass']} come from the round" in README
+    o = d["vs_original_checks"]
+    assert f"also fails {o['of_those_this_view_also_fails']} of the {o['original_false_fails']} runs that they failed wrongly" in README
     wrong = CO["n"] - CO["right"]
     assert (f"wrong on {wrong} of the {CO['n']} disputed runs with a label, and {CO['false_fail']} of those {wrong} were runs "
             "that the label passes") in README
@@ -324,7 +331,11 @@ def test_labels_cannot_rank_the_graders():
     for j in (LUNA, MISTRAL):
         g = PJ["held_out"]["accuracy_gap"][f"checks v2 minus {j}, v2 rubrics"]
         assert g["unlabeled_disputes"] > 0 and not g["sign_known"]
-    assert "cannot tell you which grader is better" in README and "Both claims are withdrawn" in README
+    G = PJ["held_out"]["accuracy_gap"]
+    l2, m2 = (G[f"checks v2 minus {j}, v2 rubrics"] for j in (LUNA, MISTRAL))
+    assert (f"{l2['unlabeled_disputes']} of {l2['disputes']} for one judge and {m2['unlabeled_disputes']} of "
+            f"{m2['disputes']} for the other") in README
+    assert "which grader is ahead is not known" in README and "Both claims are withdrawn" in README
 
 
 def test_readme_does_not_name_a_task_or_a_judge():
